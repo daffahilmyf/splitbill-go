@@ -1,38 +1,32 @@
+﻿# Local tooling
+.agents/
+skills-lock.json
+
 # Binaries
+bin/
+dist/
+
+# Build artifacts
 *.exe
-*.exe~
 *.dll
 *.so
 *.dylib
-
-# Test binary
 *.test
-
-# Output of go build
-*.out
-
-# Dependency directories (rare with Go modules but sometimes used)
-vendor/
-
-# Go workspace
-go.work
-
-# IDE files
-.vscode/
-.idea/
-
-# OS files
-.DS_Store
-Thumbs.db
 
 # Logs
 *.log
 
-# Build directories
-bin/
-dist/
-build/
-
-# Coverage files
+# Coverage
 coverage.out
-*.coverprofile
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+*.pem
+*.key
