@@ -3,7 +3,8 @@ package handler
 // Error responses
 
 type ErrorEnvelopeModel struct {
-	Error APIError `json:"error"`
+	Error APIError   `json:"error"`
+	Meta  *MetaModel `json:"meta,omitempty"`
 }
 
 // Common models
