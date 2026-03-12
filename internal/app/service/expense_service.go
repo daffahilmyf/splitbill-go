@@ -11,8 +11,27 @@ import (
 	"go.opentelemetry.io/otel"
 )
 
+const (
+	maxIncurredAtSkew = 5 * time.Minute
+	maxIncurredAtAge  = 5 * 365 * 24 * time.Hour
+)
+
 type ExpenseService struct {
 	Repo app.ExpenseRepository
+}
+
+func validateIncurredAt(now time.Time, input int64) (time.Time, error) {
+	if input == 0 {
+		return now.UTC(), nil
+	}
+	incurredAt := time.Unix(input, 0).UTC()
+	if incurredAt.After(now.Add(maxIncurredAtSkew)) {
+		return time.Time{}, domain.ErrInvalidInput
+	}
+	if incurredAt.Before(now.Add(-maxIncurredAtAge)) {
+		return time.Time{}, domain.ErrInvalidInput
+	}
+	return incurredAt, nil
 }
 
 func NewExpenseService(repo app.ExpenseRepository) *ExpenseService {
@@ -23,9 +42,11 @@ func (s *ExpenseService) CreateExpense(ctx context.Context, userID string, input
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "expense.create")
 	defer span.End()
 
-	incurredAt := time.Now().UTC()
-	if input.IncurredAt > 0 {
-		incurredAt = time.Unix(input.IncurredAt, 0).UTC()
+	now := time.Now().UTC()
+	incurredAt, err := validateIncurredAt(now, input.IncurredAt)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
 	}
 
 	splitMode := strings.ToLower(strings.TrimSpace(input.SplitMode))
@@ -123,6 +144,12 @@ func (s *ExpenseService) CreateExpense(ctx context.Context, userID string, input
 func (s *ExpenseService) CreateItemizedExpense(ctx context.Context, userID string, input app.CreateItemizedExpenseInput) (*domain.Expense, error) {
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "expense.create_itemized")
 	defer span.End()
+
+	incurredAt, err := validateIncurredAt(time.Now().UTC(), input.IncurredAt)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
 
 	if len(input.Items) == 0 {
 		recordSpanError(span, domain.ErrInvalidInput)
