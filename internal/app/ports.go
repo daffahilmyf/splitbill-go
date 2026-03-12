@@ -38,6 +38,7 @@ type ScanRepository interface {
     UpdateStatus(ctx context.Context, scanID string, status domain.ScanStatus, reason string) error
     GetByID(ctx context.Context, scanID string) (*domain.Scan, error)
     SaveResult(ctx context.Context, result *domain.ScanResult, items []domain.ScanItem) error
+    GetResult(ctx context.Context, scanID string) (*domain.ScanResult, []domain.ScanItem, error)
 }
 
 type TokenRepository interface {
