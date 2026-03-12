@@ -1,180 +1,225 @@
-﻿package config
+package config
 
 import (
-    "errors"
-    "fmt"
-    "strings"
+	"errors"
+	"fmt"
+	"strings"
 
-    "github.com/spf13/viper"
+	"github.com/spf13/viper"
 )
 
 type Config struct {
-    Env       string
-    LogLevel  string
-    Server    ServerConfig
-    Database  DatabaseConfig
-    JWT       JWTConfig
-    NATS      NATSConfig
-    S3        S3Config
-    SMTP      SMTPConfig
-    OCR       OCRConfig
-    Webhook   WebhookConfig
-    Telemetry TelemetryConfig
+	Env       string
+	LogLevel  string
+	Server    ServerConfig
+	Database  DatabaseConfig
+	JWT       JWTConfig
+	NATS      NATSConfig
+	S3        S3Config
+	SMTP      SMTPConfig
+	OCR       OCRConfig
+	Webhook   WebhookConfig
+	Telemetry TelemetryConfig
 }
 
 type ServerConfig struct {
-    HTTPAddr string
-    GRPCAddr string
+	HTTPAddr string
+	GRPCAddr string
 }
 
 type DatabaseConfig struct {
-    DSN string
+	DSN string
 }
 
 type JWTConfig struct {
-    Issuer         string
-    Audience       string
-    AccessTTLMin   int
-    RefreshTTLDays int
-    PrivateKeyPath string
-    PublicKeyPath  string
+	Issuer         string
+	Audience       string
+	AccessTTLMin   int
+	RefreshTTLDays int
+	PrivateKeyPath string
+	PublicKeyPath  string
 }
 
 type NATSConfig struct {
-    URL      string
-    Stream   string
-    Consumer string
-    DLQ      string
-    MaxDeliver int
+	URL        string
+	Stream     string
+	Consumer   string
+	DLQ        string
+	MaxDeliver int
 }
 
 type S3Config struct {
-    Endpoint  string
-    Region    string
-    Bucket    string
-    AccessKey string
-    SecretKey string
-    UseSSL    bool
+	Endpoint  string
+	Region    string
+	Bucket    string
+	AccessKey string
+	SecretKey string
+	UseSSL    bool
 }
 
 type SMTPConfig struct {
-    Host     string
-    Port     int
-    Username string
-    Password string
-    From     string
+	Host     string
+	Port     int
+	Username string
+	Password string
+	From     string
 }
 
 type OCRConfig struct {
-    TesseractPath string
-    Language      string
+	TesseractPath string
+	Language      string
 }
 
 type WebhookConfig struct {
-    Secret string
+	Secret string
 }
 
 type TelemetryConfig struct {
-    ServiceName     string
-    OTLPEndpoint    string
-    OTLPInsecure    bool
-    MetricsEndpoint string
+	ServiceName     string
+	OTLPEndpoint    string
+	OTLPInsecure    bool
+	MetricsEndpoint string
 }
 
 func Load(path string) (*Config, error) {
-    v := viper.New()
-    v.SetConfigType("yaml")
-    v.SetEnvPrefix("SPLITBILL")
-    v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
-    v.AutomaticEnv()
+	v := viper.New()
+	v.SetConfigType("yaml")
+	v.SetEnvPrefix("SPLITBILL")
+	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
+	v.AutomaticEnv()
 
-    if path != "" {
-        v.SetConfigFile(path)
-        if err := v.ReadInConfig(); err != nil {
-            return nil, fmt.Errorf("read config: %w", err)
-        }
-    }
+	bindEnv(v)
 
-    setDefaults(v)
+	if path != "" {
+		v.SetConfigFile(path)
+		if err := v.ReadInConfig(); err != nil {
+			return nil, fmt.Errorf("read config: %w", err)
+		}
+	}
 
-    var cfg Config
-    if err := v.Unmarshal(&cfg); err != nil {
-        return nil, fmt.Errorf("unmarshal config: %w", err)
-    }
+	setDefaults(v)
 
-    return &cfg, nil
+	var cfg Config
+	if err := v.Unmarshal(&cfg); err != nil {
+		return nil, fmt.Errorf("unmarshal config: %w", err)
+	}
+
+	return &cfg, nil
 }
 
 func (c *Config) ValidateAPI() error {
-    var errs []string
-    if c.Database.DSN == "" {
-        errs = append(errs, "database.dsn is required")
-    }
-    if c.JWT.PrivateKeyPath == "" || c.JWT.PublicKeyPath == "" {
-        errs = append(errs, "jwt.private_key_path and jwt.public_key_path are required")
-    }
-    if c.S3.Endpoint == "" || c.S3.Bucket == "" {
-        errs = append(errs, "s3.endpoint and s3.bucket are required")
-    }
-    if c.NATS.URL == "" {
-        errs = append(errs, "nats.url is required")
-    }
-    return joinErrs(errs)
+	var errs []string
+	if c.Database.DSN == "" {
+		errs = append(errs, "database.dsn is required")
+	}
+	if c.JWT.PrivateKeyPath == "" || c.JWT.PublicKeyPath == "" {
+		errs = append(errs, "jwt.private_key_path and jwt.public_key_path are required")
+	}
+	if c.S3.Endpoint == "" || c.S3.Bucket == "" {
+		errs = append(errs, "s3.endpoint and s3.bucket are required")
+	}
+	if c.NATS.URL == "" {
+		errs = append(errs, "nats.url is required")
+	}
+	return joinErrs(errs)
 }
 
 func (c *Config) ValidateWorker() error {
-    var errs []string
-    if c.Database.DSN == "" {
-        errs = append(errs, "database.dsn is required")
-    }
-    if c.S3.Endpoint == "" || c.S3.Bucket == "" {
-        errs = append(errs, "s3.endpoint and s3.bucket are required")
-    }
-    if c.NATS.URL == "" {
-        errs = append(errs, "nats.url is required")
-    }
-    return joinErrs(errs)
+	var errs []string
+	if c.Database.DSN == "" {
+		errs = append(errs, "database.dsn is required")
+	}
+	if c.S3.Endpoint == "" || c.S3.Bucket == "" {
+		errs = append(errs, "s3.endpoint and s3.bucket are required")
+	}
+	if c.NATS.URL == "" {
+		errs = append(errs, "nats.url is required")
+	}
+	return joinErrs(errs)
 }
 
 func (c *Config) ValidateMigrate() error {
-    if c.Database.DSN == "" {
-        return errors.New("database.dsn is required")
-    }
-    return nil
+	if c.Database.DSN == "" {
+		return errors.New("database.dsn is required")
+	}
+	return nil
 }
 
 func joinErrs(errs []string) error {
-    if len(errs) == 0 {
-        return nil
-    }
-    return errors.New(strings.Join(errs, "; "))
+	if len(errs) == 0 {
+		return nil
+	}
+	return errors.New(strings.Join(errs, "; "))
+}
+
+func bindEnv(v *viper.Viper) {
+	keys := []string{
+		"env",
+		"loglevel",
+		"server.httpaddr",
+		"server.grpcaddr",
+		"database.dsn",
+		"jwt.issuer",
+		"jwt.audience",
+		"jwt.accessttlmin",
+		"jwt.refreshttldays",
+		"jwt.private_key_path",
+		"jwt.public_key_path",
+		"nats.url",
+		"nats.stream",
+		"nats.consumer",
+		"nats.dlq",
+		"nats.maxdeliver",
+		"s3.endpoint",
+		"s3.region",
+		"s3.bucket",
+		"s3.accesskey",
+		"s3.secretkey",
+		"s3.usessl",
+		"smtp.host",
+		"smtp.port",
+		"smtp.username",
+		"smtp.password",
+		"smtp.from",
+		"ocr.tesseract_path",
+		"ocr.language",
+		"webhook.secret",
+		"telemetry.service_name",
+		"telemetry.otlpendpoint",
+		"telemetry.otlp_insecure",
+		"telemetry.metrics_endpoint",
+	}
+
+	for _, key := range keys {
+		_ = v.BindEnv(key)
+	}
 }
 
 func setDefaults(v *viper.Viper) {
-    v.SetDefault("env", "development")
-    v.SetDefault("loglevel", "info")
+	v.SetDefault("env", "development")
+	v.SetDefault("loglevel", "info")
 
-    v.SetDefault("server.httpaddr", ":8080")
-    v.SetDefault("server.grpcaddr", ":9090")
+	v.SetDefault("server.httpaddr", ":8080")
+	v.SetDefault("server.grpcaddr", ":9090")
 
-    v.SetDefault("jwt.issuer", "splitbill")
-    v.SetDefault("jwt.audience", "splitbill")
-    v.SetDefault("jwt.accessttlmin", 15)
-    v.SetDefault("jwt.refreshttldays", 30)
+	v.SetDefault("jwt.issuer", "splitbill")
+	v.SetDefault("jwt.audience", "splitbill")
+	v.SetDefault("jwt.accessttlmin", 15)
+	v.SetDefault("jwt.refreshttldays", 30)
 
-    v.SetDefault("nats.url", "nats://localhost:4222")
-    v.SetDefault("nats.stream", "splitbill")
-    v.SetDefault("nats.consumer", "splitbill-worker")
-    v.SetDefault("nats.dlq", "scan.ocr.dlq")
-    v.SetDefault("nats.maxdeliver", 5)
+	v.SetDefault("nats.url", "nats://localhost:4222")
+	v.SetDefault("nats.stream", "splitbill")
+	v.SetDefault("nats.consumer", "splitbill-worker")
+	v.SetDefault("nats.dlq", "scan.ocr.dlq")
+	v.SetDefault("nats.maxdeliver", 5)
 
-    v.SetDefault("s3.region", "us-east-1")
-    v.SetDefault("s3.usessl", false)
+	v.SetDefault("s3.region", "us-east-1")
+	v.SetDefault("s3.usessl", false)
 
-    v.SetDefault("smtp.port", 587)
-    v.SetDefault("ocr.language", "eng")
-    v.SetDefault("webhook.secret", "")
+	v.SetDefault("smtp.port", 587)
+	v.SetDefault("ocr.language", "eng")
+	v.SetDefault("webhook.secret", "")
 
-    v.SetDefault("telemetry.service_name", "splitbill")
-    v.SetDefault("telemetry.metrics_endpoint", "/metrics")
+	v.SetDefault("telemetry.service_name", "splitbill")
+	v.SetDefault("telemetry.metrics_endpoint", "/metrics")
 }
