@@ -4,9 +4,6 @@ import (
     "context"
     "net"
     "net/http"
-    "os"
-    "os/signal"
-    "syscall"
     "time"
 
     authadapter "github.com/daffahilmyf/split-bill-go/internal/adapter/auth"
@@ -18,6 +15,7 @@ import (
     "github.com/daffahilmyf/split-bill-go/internal/app/service"
     "github.com/daffahilmyf/split-bill-go/internal/logging"
     "github.com/daffahilmyf/split-bill-go/internal/observability"
+    "github.com/daffahilmyf/split-bill-go/internal/ops"
     "github.com/daffahilmyf/split-bill-go/internal/security"
     "github.com/gin-gonic/gin"
     "github.com/nats-io/nats.go"
@@ -134,17 +132,14 @@ var apiCmd = &cobra.Command{
             _ = grpcServer.Serve(grpcListener)
         }()
 
-        stop := make(chan os.Signal, 1)
-        signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
-        <-stop
-
-        shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 30*time.Second)
-        defer shutdownCancel()
+        signalCtx, stop := ops.SignalContext()
+        defer stop()
+        <-signalCtx.Done()
 
         healthServer.SetServingStatus("", grpc_health_v1.HealthCheckResponse_NOT_SERVING)
-        grpcServer.GracefulStop()
+        ops.ShutdownGRPC(context.Background(), grpcServer, 10*time.Second)
         _ = grpcListener.Close()
 
-        return server.Shutdown(shutdownCtx)
+        return ops.ShutdownHTTP(context.Background(), server, 30*time.Second)
     },
 }

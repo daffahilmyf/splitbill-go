@@ -3,9 +3,6 @@
 import (
     "context"
     "encoding/json"
-    "os"
-    "os/signal"
-    "syscall"
     "time"
 
     queue "github.com/daffahilmyf/split-bill-go/internal/adapter/queue/nats"
@@ -16,6 +13,7 @@ import (
     "github.com/daffahilmyf/split-bill-go/internal/logging"
     "github.com/daffahilmyf/split-bill-go/internal/observability"
     "github.com/daffahilmyf/split-bill-go/internal/ocr"
+    "github.com/daffahilmyf/split-bill-go/internal/ops"
     "github.com/daffahilmyf/split-bill-go/internal/worker"
     "github.com/nats-io/nats.go"
     "github.com/spf13/cobra"
@@ -156,9 +154,9 @@ var workerCmd = &cobra.Command{
             }
         }()
 
-        stop := make(chan os.Signal, 1)
-        signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
-        <-stop
+        signalCtx, stop := ops.SignalContext()
+        defer stop()
+        <-signalCtx.Done()
 
         relayCancel()
 
