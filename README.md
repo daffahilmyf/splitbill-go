@@ -61,6 +61,9 @@
 - Generate/update: `swag init -g cmd/splitbill/main.go -o docs`
 - UI: `http://localhost:8080/docs/index.html`
 
+## API Contract
+- See `docs/api-contract.md`
+
 ## Tracing (Jaeger)
 - UI: `http://localhost:16686`
 - OTLP gRPC endpoint: `jaeger:4317`
@@ -69,3 +72,5 @@
 - `go run ./cmd/splitbill dlq redrive --limit 100`
 - `go run ./cmd/splitbill dlq redrive --subject scan.ocr.dlq --target scan.ocr`
 - `go run ./cmd/splitbill dlq redrive --dry-run`
+
+
