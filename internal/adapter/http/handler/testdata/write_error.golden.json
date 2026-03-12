@@ -1,0 +1,16 @@
+{
+  "error": {
+    "code": "invalid_input",
+    "details": [
+      {
+        "field": "limit",
+        "param": "200",
+        "rule": "max"
+      }
+    ],
+    "message": "invalid payload"
+  },
+  "meta": {
+    "request_id": "req_456"
+  }
+}
