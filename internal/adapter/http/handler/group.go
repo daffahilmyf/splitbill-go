@@ -736,3 +736,4 @@ func (h *GroupHandler) AcceptInviteByID(c *gin.Context) {
 
 	writeData(c, http.StatusOK, toInviteResponse(*invite))
 }
+

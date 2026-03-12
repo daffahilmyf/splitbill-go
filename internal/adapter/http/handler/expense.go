@@ -542,3 +542,4 @@ func (h *ExpenseHandler) GetBalances(c *gin.Context) {
 
 	writeDataWithMeta(c, http.StatusOK, resp, metaWithPagination(c, params, total))
 }
+
