@@ -62,9 +62,10 @@ Build a production-grade Go backend focused on groups/expenses/balances with RES
     1. Presigned S3 uploads, async NATS jobs, Tesseract OCR.
     2. Results via polling + webhook; 30-day retention.
 
-13. **Queue Durability**
+13. **Queue Durability + DLQ**
     1. NATS JetStream stream `splitbill` with durable consumer.
     2. Worker uses pull subscription and ACK/NAK for retries.
+    3. Messages exceeding `max_deliver` are routed to DLQ subject.
 
 14. **CI & Tooling**
     1. GitHub Actions runs `make verify-sqlc` and `go test ./...`.

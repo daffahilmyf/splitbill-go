@@ -71,9 +71,19 @@ var workerCmd = &cobra.Command{
 
         if _, err := js.AddStream(&nats.StreamConfig{
             Name:     cfg.NATS.Stream,
-            Subjects: []string{"scan.ocr"},
+            Subjects: []string{"scan.ocr", cfg.NATS.DLQ},
             Storage:  nats.FileStorage,
         }); err != nil && err != nats.ErrStreamNameAlreadyInUse {
+            return err
+        }
+
+        if _, err := js.AddConsumer(cfg.NATS.Stream, &nats.ConsumerConfig{
+            Durable:       cfg.NATS.Consumer,
+            AckPolicy:     nats.AckExplicitPolicy,
+            MaxDeliver:    int64(cfg.NATS.MaxDeliver),
+            AckWait:       30 * time.Second,
+            FilterSubject: "scan.ocr",
+        }); err != nil && err != nats.ErrConsumerNameAlreadyInUse {
             return err
         }
 
@@ -129,6 +139,14 @@ var workerCmd = &cobra.Command{
                     }
 
                     if err := scanWorker.Process(context.Background(), evt.ScanID); err != nil {
+                        meta, _ := msg.Metadata()
+                        if meta != nil && meta.NumDelivered >= uint64(cfg.NATS.MaxDeliver) {
+                            _ = js.Publish(cfg.NATS.DLQ, msg.Data)
+                            _ = msg.Ack()
+                            logger.Warn("sent to dlq", zap.String("scan_id", evt.ScanID))
+                            continue
+                        }
+
                         _ = msg.NakWithDelay(5 * time.Second)
                         logger.Warn("scan processing failed", zap.String("scan_id", evt.ScanID), zap.Error(err))
                         continue

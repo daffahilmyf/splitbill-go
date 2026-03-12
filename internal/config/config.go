@@ -44,6 +44,8 @@ type NATSConfig struct {
     URL      string
     Stream   string
     Consumer string
+    DLQ      string
+    MaxDeliver int
 }
 
 type S3Config struct {
@@ -163,6 +165,8 @@ func setDefaults(v *viper.Viper) {
     v.SetDefault("nats.url", "nats://localhost:4222")
     v.SetDefault("nats.stream", "splitbill")
     v.SetDefault("nats.consumer", "splitbill-worker")
+    v.SetDefault("nats.dlq", "scan.ocr.dlq")
+    v.SetDefault("nats.maxdeliver", 5)
 
     v.SetDefault("s3.region", "us-east-1")
     v.SetDefault("s3.usessl", false)
