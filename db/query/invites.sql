@@ -1,4 +1,4 @@
-﻿-- name: CreateInvite :exec
+-- name: CreateInvite :exec
 INSERT INTO invites (id, group_id, email, token_hash, status, expires_at)
 VALUES ($1, $2, $3, $4, $5, $6);
 

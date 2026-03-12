@@ -5,6 +5,6 @@ sql:
     queries: "db/query"
     gen:
       go:
-        package: "postgres"
-        out: "internal/adapter/repository/postgres"
+        package: "sqlc"
+        out: "internal/adapter/repository/postgres/sqlc"
         sql_package: "database/sql"

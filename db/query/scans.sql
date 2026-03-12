@@ -1,4 +1,4 @@
-﻿-- name: CreateScan :exec
+-- name: CreateScan :exec
 INSERT INTO scans (id, user_id, file_key, status, webhook_url, error_reason)
 VALUES ($1, $2, $3, $4, $5, $6);
 
@@ -24,9 +24,20 @@ ON CONFLICT (scan_id) DO UPDATE SET
     confidence = EXCLUDED.confidence,
     parsed_at = now();
 
+-- name: GetScanResult :one
+SELECT scan_id, merchant, purchase_date, subtotal_cents, tax_cents, tip_cents, total_cents, confidence, parsed_at
+FROM scan_results
+WHERE scan_id = $1;
+
 -- name: DeleteScanItems :exec
 DELETE FROM scan_items WHERE scan_id = $1;
 
 -- name: InsertScanItem :exec
 INSERT INTO scan_items (id, scan_id, name, quantity, amount_cents, line_no, confidence)
 VALUES ($1, $2, $3, $4, $5, $6, $7);
+
+-- name: ListScanItems :many
+SELECT name, quantity, amount_cents, line_no, confidence
+FROM scan_items
+WHERE scan_id = $1
+ORDER BY line_no ASC;

@@ -1,4 +1,4 @@
-﻿-- name: CreateGroup :exec
+-- name: CreateGroup :exec
 INSERT INTO groups (id, name, owner_id)
 VALUES ($1, $2, $3);
 

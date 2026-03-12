@@ -1,4 +1,4 @@
-﻿-- +goose Up
+-- +goose Up
 CREATE INDEX IF NOT EXISTS idx_groups_owner_id ON groups (owner_id);
 CREATE INDEX IF NOT EXISTS idx_group_members_group_id ON group_members (group_id);
 CREATE INDEX IF NOT EXISTS idx_group_members_user_id ON group_members (user_id);

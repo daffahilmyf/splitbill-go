@@ -5,133 +5,192 @@ import (
     "database/sql"
     "errors"
 
+    "github.com/daffahilmyf/split-bill-go/internal/adapter/repository/postgres/sqlc"
     "github.com/daffahilmyf/split-bill-go/internal/domain"
+    "github.com/google/uuid"
 )
 
 type GroupRepo struct {
     db *sql.DB
+    q  *sqlc.Queries
 }
 
 func NewGroupRepo(db *sql.DB) *GroupRepo {
-    return &GroupRepo{db: db}
+    return &GroupRepo{db: db, q: sqlc.New(db)}
 }
 
 func (r *GroupRepo) Create(ctx context.Context, group *domain.Group) error {
-    _, err := r.db.ExecContext(ctx,
-        `INSERT INTO groups (id, name, owner_id) VALUES ($1, $2, $3)`,
-        group.ID, group.Name, group.OwnerID,
-    )
-    return err
+    id, err := uuid.Parse(group.ID)
+    if err != nil {
+        return domain.ErrInvalidInput
+    }
+    ownerID, err := uuid.Parse(group.OwnerID)
+    if err != nil {
+        return domain.ErrInvalidInput
+    }
+
+    return r.q.CreateGroup(ctx, sqlc.CreateGroupParams{
+        ID:      id,
+        Name:    group.Name,
+        OwnerID: ownerID,
+    })
 }
 
 func (r *GroupRepo) GetByID(ctx context.Context, id string) (*domain.Group, error) {
-    row := r.db.QueryRowContext(ctx,
-        `SELECT id, name, owner_id, created_at FROM groups WHERE id = $1`,
-        id,
-    )
+    gid, err := uuid.Parse(id)
+    if err != nil {
+        return nil, domain.ErrInvalidInput
+    }
 
-    var g domain.Group
-    if err := row.Scan(&g.ID, &g.Name, &g.OwnerID, &g.CreatedAt); err != nil {
+    row, err := r.q.GetGroupByID(ctx, gid)
+    if err != nil {
         if errors.Is(err, sql.ErrNoRows) {
             return nil, domain.ErrNotFound
         }
         return nil, err
     }
-    return &g, nil
+
+    return &domain.Group{
+        ID:        row.ID.String(),
+        Name:      row.Name,
+        OwnerID:   row.OwnerID.String(),
+        CreatedAt: row.CreatedAt,
+    }, nil
 }
 
 func (r *GroupRepo) ListByUser(ctx context.Context, userID string) ([]domain.Group, error) {
-    rows, err := r.db.QueryContext(ctx,
-        `SELECT g.id, g.name, g.owner_id, g.created_at
-         FROM groups g JOIN group_members gm ON gm.group_id = g.id
-         WHERE gm.user_id = $1
-         ORDER BY g.created_at DESC`,
-        userID,
-    )
+    uid, err := uuid.Parse(userID)
+    if err != nil {
+        return nil, domain.ErrInvalidInput
+    }
+
+    rows, err := r.q.ListGroupsByUser(ctx, uid)
     if err != nil {
         return nil, err
     }
-    defer rows.Close()
 
-    var groups []domain.Group
-    for rows.Next() {
-        var g domain.Group
-        if err := rows.Scan(&g.ID, &g.Name, &g.OwnerID, &g.CreatedAt); err != nil {
-            return nil, err
-        }
-        groups = append(groups, g)
+    groups := make([]domain.Group, 0, len(rows))
+    for _, row := range rows {
+        groups = append(groups, domain.Group{
+            ID:        row.ID.String(),
+            Name:      row.Name,
+            OwnerID:   row.OwnerID.String(),
+            CreatedAt: row.CreatedAt,
+        })
     }
-    return groups, rows.Err()
+
+    return groups, nil
 }
 
 type MembershipRepo struct {
     db *sql.DB
+    q  *sqlc.Queries
 }
 
 func NewMembershipRepo(db *sql.DB) *MembershipRepo {
-    return &MembershipRepo{db: db}
+    return &MembershipRepo{db: db, q: sqlc.New(db)}
 }
 
 func (r *MembershipRepo) Add(ctx context.Context, m *domain.Membership) error {
-    _, err := r.db.ExecContext(ctx,
-        `INSERT INTO group_members (id, group_id, user_id, role) VALUES ($1, $2, $3, $4)
-         ON CONFLICT (group_id, user_id) DO NOTHING`,
-        m.ID, m.GroupID, m.UserID, m.Role,
-    )
-    return err
+    id, err := uuid.Parse(m.ID)
+    if err != nil {
+        return domain.ErrInvalidInput
+    }
+    gid, err := uuid.Parse(m.GroupID)
+    if err != nil {
+        return domain.ErrInvalidInput
+    }
+    uid, err := uuid.Parse(m.UserID)
+    if err != nil {
+        return domain.ErrInvalidInput
+    }
+
+    return r.q.AddGroupMember(ctx, sqlc.AddGroupMemberParams{
+        ID:      id,
+        GroupID: gid,
+        UserID:  uid,
+        Role:    m.Role,
+    })
 }
 
 func (r *MembershipRepo) ListByGroup(ctx context.Context, groupID string) ([]domain.Membership, error) {
-    rows, err := r.db.QueryContext(ctx,
-        `SELECT id, group_id, user_id, role, created_at FROM group_members WHERE group_id = $1 ORDER BY created_at ASC`,
-        groupID,
-    )
+    gid, err := uuid.Parse(groupID)
+    if err != nil {
+        return nil, domain.ErrInvalidInput
+    }
+
+    rows, err := r.q.ListGroupMembers(ctx, gid)
     if err != nil {
         return nil, err
     }
-    defer rows.Close()
 
-    var members []domain.Membership
-    for rows.Next() {
-        var m domain.Membership
-        if err := rows.Scan(&m.ID, &m.GroupID, &m.UserID, &m.Role, &m.CreatedAt); err != nil {
-            return nil, err
-        }
-        members = append(members, m)
+    members := make([]domain.Membership, 0, len(rows))
+    for _, row := range rows {
+        members = append(members, domain.Membership{
+            ID:        row.ID.String(),
+            GroupID:   row.GroupID.String(),
+            UserID:    row.UserID.String(),
+            Role:      row.Role,
+            CreatedAt: row.CreatedAt,
+        })
     }
-    return members, rows.Err()
+
+    return members, nil
 }
 
 type InviteRepo struct {
     db *sql.DB
+    q  *sqlc.Queries
 }
 
 func NewInviteRepo(db *sql.DB) *InviteRepo {
-    return &InviteRepo{db: db}
+    return &InviteRepo{db: db, q: sqlc.New(db)}
 }
 
 func (r *InviteRepo) Create(ctx context.Context, invite *domain.Invite) error {
-    _, err := r.db.ExecContext(ctx,
-        `INSERT INTO invites (id, group_id, email, token_hash, status, expires_at) VALUES ($1, $2, $3, $4, $5, $6)`,
-        invite.ID, invite.GroupID, invite.Email, invite.TokenHash, string(invite.Status), invite.ExpiresAt,
-    )
-    return err
+    id, err := uuid.Parse(invite.ID)
+    if err != nil {
+        return domain.ErrInvalidInput
+    }
+    gid, err := uuid.Parse(invite.GroupID)
+    if err != nil {
+        return domain.ErrInvalidInput
+    }
+
+    return r.q.CreateInvite(ctx, sqlc.CreateInviteParams{
+        ID:        id,
+        GroupID:   gid,
+        Email:     invite.Email,
+        TokenHash: invite.TokenHash,
+        Status:    string(invite.Status),
+        ExpiresAt: invite.ExpiresAt,
+    })
 }
 
 func (r *InviteRepo) GetByID(ctx context.Context, id string) (*domain.Invite, error) {
-    row := r.db.QueryRowContext(ctx,
-        `SELECT id, group_id, email, token_hash, status, expires_at, created_at, accepted_at FROM invites WHERE id = $1`,
-        id,
-    )
+    iid, err := uuid.Parse(id)
+    if err != nil {
+        return nil, domain.ErrInvalidInput
+    }
 
-    var inv domain.Invite
-    var status string
-    if err := row.Scan(&inv.ID, &inv.GroupID, &inv.Email, &inv.TokenHash, &status, &inv.ExpiresAt, &inv.CreatedAt, &inv.AcceptedAt); err != nil {
+    row, err := r.q.GetInviteByID(ctx, iid)
+    if err != nil {
         if errors.Is(err, sql.ErrNoRows) {
             return nil, domain.ErrNotFound
         }
         return nil, err
     }
-    inv.Status = domain.InviteStatus(status)
-    return &inv, nil
+
+    invite := &domain.Invite{
+        ID:        row.ID.String(),
+        GroupID:   row.GroupID.String(),
+        Email:     row.Email,
+        TokenHash: row.TokenHash,
+        Status:    domain.InviteStatus(row.Status),
+        ExpiresAt: row.ExpiresAt,
+        CreatedAt: row.CreatedAt,
+        AcceptedAt: row.AcceptedAt,
+    }
+
+    return invite, nil
 }

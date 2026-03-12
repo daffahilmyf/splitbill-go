@@ -3,62 +3,53 @@
 import (
     "context"
     "database/sql"
+
+    "github.com/daffahilmyf/split-bill-go/internal/adapter/repository/postgres/sqlc"
 )
 
 type TokenRepo struct {
     db *sql.DB
+    q  *sqlc.Queries
 }
 
 func NewTokenRepo(db *sql.DB) *TokenRepo {
-    return &TokenRepo{db: db}
+    return &TokenRepo{db: db, q: sqlc.New(db)}
 }
 
 func (r *TokenRepo) SaveRefreshToken(ctx context.Context, userID, tokenHash string) error {
-    _, err := r.db.ExecContext(ctx,
-        `INSERT INTO refresh_tokens (token_hash, user_id) VALUES ($1, $2)`,
-        tokenHash, userID,
-    )
-    return err
+    uid, err := parseUUID(userID)
+    if err != nil {
+        return err
+    }
+
+    return r.q.SaveRefreshToken(ctx, sqlc.SaveRefreshTokenParams{
+        TokenHash: tokenHash,
+        UserID:    uid,
+    })
 }
 
 func (r *TokenRepo) RevokeRefreshToken(ctx context.Context, tokenHash string) error {
-    _, err := r.db.ExecContext(ctx,
-        `UPDATE refresh_tokens SET revoked_at = now() WHERE token_hash = $1 AND revoked_at IS NULL`,
-        tokenHash,
-    )
-    return err
+    return r.q.RevokeRefreshToken(ctx, tokenHash)
 }
 
 func (r *TokenRepo) IsRefreshTokenValid(ctx context.Context, tokenHash string) (bool, error) {
-    row := r.db.QueryRowContext(ctx,
-        `SELECT revoked_at FROM refresh_tokens WHERE token_hash = $1`,
-        tokenHash,
-    )
-
-    var revoked sql.NullTime
-    if err := row.Scan(&revoked); err != nil {
+    userID, err := r.q.GetUserIDByRefreshToken(ctx, tokenHash)
+    if err != nil {
         if err == sql.ErrNoRows {
             return false, nil
         }
         return false, err
     }
-
-    return !revoked.Valid, nil
+    return userID != uuidZero, nil
 }
 
 func (r *TokenRepo) GetUserIDByRefreshToken(ctx context.Context, tokenHash string) (string, error) {
-    row := r.db.QueryRowContext(ctx,
-        `SELECT user_id FROM refresh_tokens WHERE token_hash = $1 AND revoked_at IS NULL`,
-        tokenHash,
-    )
-
-    var userID string
-    if err := row.Scan(&userID); err != nil {
+    userID, err := r.q.GetUserIDByRefreshToken(ctx, tokenHash)
+    if err != nil {
         if err == sql.ErrNoRows {
             return "", nil
         }
         return "", err
     }
-
-    return userID, nil
+    return userID.String(), nil
 }

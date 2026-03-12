@@ -4,31 +4,65 @@ import (
     "context"
     "database/sql"
 
+    "github.com/daffahilmyf/split-bill-go/internal/adapter/repository/postgres/sqlc"
     "github.com/daffahilmyf/split-bill-go/internal/domain"
+    "github.com/google/uuid"
 )
 
 type ExpenseRepo struct {
     db *sql.DB
+    q  *sqlc.Queries
 }
 
 func NewExpenseRepo(db *sql.DB) *ExpenseRepo {
-    return &ExpenseRepo{db: db}
+    return &ExpenseRepo{db: db, q: sqlc.New(db)}
 }
 
 func (r *ExpenseRepo) Create(ctx context.Context, expense *domain.Expense) error {
-    _, err := r.db.ExecContext(ctx,
-        `INSERT INTO expenses (id, group_id, paid_by_user, amount_cents, description, incurred_at) VALUES ($1, $2, $3, $4, $5, $6)`,
-        expense.ID, expense.GroupID, expense.PaidByUser, expense.Amount.Amount, expense.Description, expense.IncurredAt,
-    )
+    id, err := uuid.Parse(expense.ID)
     if err != nil {
+        return domain.ErrInvalidInput
+    }
+    gid, err := uuid.Parse(expense.GroupID)
+    if err != nil {
+        return domain.ErrInvalidInput
+    }
+    paidBy, err := uuid.Parse(expense.PaidByUser)
+    if err != nil {
+        return domain.ErrInvalidInput
+    }
+
+    if err := r.q.CreateExpense(ctx, sqlc.CreateExpenseParams{
+        ID:          id,
+        GroupID:     gid,
+        PaidByUser:  paidBy,
+        AmountCents: expense.Amount.Amount,
+        Description: expense.Description,
+        IncurredAt:  expense.IncurredAt,
+    }); err != nil {
         return err
     }
 
     for _, split := range expense.Splits {
-        if _, err := r.db.ExecContext(ctx,
-            `INSERT INTO expense_splits (id, expense_id, user_id, amount_cents) VALUES ($1, $2, $3, $4)`,
-            split.ID, split.ExpenseID, split.UserID, split.Amount.Amount,
-        ); err != nil {
+        splitID, err := uuid.Parse(split.ID)
+        if err != nil {
+            return domain.ErrInvalidInput
+        }
+        expID, err := uuid.Parse(split.ExpenseID)
+        if err != nil {
+            return domain.ErrInvalidInput
+        }
+        userID, err := uuid.Parse(split.UserID)
+        if err != nil {
+            return domain.ErrInvalidInput
+        }
+
+        if err := r.q.CreateExpenseSplit(ctx, sqlc.CreateExpenseSplitParams{
+            ID:          splitID,
+            ExpenseID:   expID,
+            UserID:      userID,
+            AmountCents: split.Amount.Amount,
+        }); err != nil {
             return err
         }
     }
@@ -37,47 +71,52 @@ func (r *ExpenseRepo) Create(ctx context.Context, expense *domain.Expense) error
 }
 
 func (r *ExpenseRepo) ListByGroup(ctx context.Context, groupID string) ([]domain.Expense, error) {
-    rows, err := r.db.QueryContext(ctx,
-        `SELECT id, group_id, paid_by_user, amount_cents, description, incurred_at, created_at FROM expenses WHERE group_id = $1 ORDER BY incurred_at DESC`,
-        groupID,
-    )
+    gid, err := uuid.Parse(groupID)
+    if err != nil {
+        return nil, domain.ErrInvalidInput
+    }
+
+    rows, err := r.q.ListExpensesByGroup(ctx, gid)
     if err != nil {
         return nil, err
     }
-    defer rows.Close()
 
-    var expenses []domain.Expense
-    for rows.Next() {
-        var e domain.Expense
-        var amount int64
-        if err := rows.Scan(&e.ID, &e.GroupID, &e.PaidByUser, &amount, &e.Description, &e.IncurredAt, &e.CreatedAt); err != nil {
-            return nil, err
-        }
-        e.Amount = domain.Money{Amount: amount}
-        expenses = append(expenses, e)
+    expenses := make([]domain.Expense, 0, len(rows))
+    for _, row := range rows {
+        expenses = append(expenses, domain.Expense{
+            ID:          row.ID.String(),
+            GroupID:     row.GroupID.String(),
+            PaidByUser:  row.PaidByUser.String(),
+            Amount:      domain.Money{Amount: row.AmountCents},
+            Description: row.Description,
+            IncurredAt:  row.IncurredAt,
+            CreatedAt:   row.CreatedAt,
+        })
     }
-    return expenses, rows.Err()
+
+    return expenses, nil
 }
 
 func (r *ExpenseRepo) ListSplitsByExpense(ctx context.Context, expenseID string) ([]domain.Split, error) {
-    rows, err := r.db.QueryContext(ctx,
-        `SELECT id, expense_id, user_id, amount_cents FROM expense_splits WHERE expense_id = $1`,
-        expenseID,
-    )
+    eid, err := uuid.Parse(expenseID)
+    if err != nil {
+        return nil, domain.ErrInvalidInput
+    }
+
+    rows, err := r.q.ListExpenseSplits(ctx, eid)
     if err != nil {
         return nil, err
     }
-    defer rows.Close()
 
-    var splits []domain.Split
-    for rows.Next() {
-        var s domain.Split
-        var amount int64
-        if err := rows.Scan(&s.ID, &s.ExpenseID, &s.UserID, &amount); err != nil {
-            return nil, err
-        }
-        s.Amount = domain.Money{Amount: amount}
-        splits = append(splits, s)
+    splits := make([]domain.Split, 0, len(rows))
+    for _, row := range rows {
+        splits = append(splits, domain.Split{
+            ID:        row.ID.String(),
+            ExpenseID: row.ExpenseID.String(),
+            UserID:    row.UserID.String(),
+            Amount:    domain.Money{Amount: row.AmountCents},
+        })
     }
-    return splits, rows.Err()
+
+    return splits, nil
 }

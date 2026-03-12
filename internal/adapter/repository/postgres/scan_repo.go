@@ -5,36 +5,61 @@ import (
     "database/sql"
     "encoding/json"
     "errors"
+    "time"
 
+    "github.com/daffahilmyf/split-bill-go/internal/adapter/repository/postgres/sqlc"
     "github.com/daffahilmyf/split-bill-go/internal/domain"
     "github.com/google/uuid"
 )
 
 type ScanRepo struct {
     db *sql.DB
+    q  *sqlc.Queries
 }
 
 func NewScanRepo(db *sql.DB) *ScanRepo {
-    return &ScanRepo{db: db}
+    return &ScanRepo{db: db, q: sqlc.New(db)}
 }
 
 func (r *ScanRepo) Create(ctx context.Context, scan *domain.Scan) error {
-    _, err := r.db.ExecContext(ctx,
-        `INSERT INTO scans (id, user_id, file_key, status, webhook_url, error_reason) VALUES ($1, $2, $3, $4, $5, $6)`,
-        scan.ID, scan.UserID, scan.FileKey, string(scan.Status), scan.WebhookURL, scan.ErrorReason,
-    )
-    return err
+    id, err := parseUUID(scan.ID)
+    if err != nil {
+        return err
+    }
+    uid, err := parseUUID(scan.UserID)
+    if err != nil {
+        return err
+    }
+
+    return r.q.CreateScan(ctx, sqlc.CreateScanParams{
+        ID:          id,
+        UserID:      uid,
+        FileKey:     scan.FileKey,
+        Status:      string(scan.Status),
+        WebhookUrl:  nullString(scan.WebhookURL),
+        ErrorReason: nullString(scan.ErrorReason),
+    })
 }
 
 func (r *ScanRepo) UpdateStatus(ctx context.Context, scanID string, status domain.ScanStatus, reason string) error {
-    _, err := r.db.ExecContext(ctx,
-        `UPDATE scans SET status = $2, error_reason = $3, updated_at = now() WHERE id = $1`,
-        scanID, string(status), reason,
-    )
-    return err
+    id, err := parseUUID(scanID)
+    if err != nil {
+        return err
+    }
+
+    return r.q.UpdateScanStatus(ctx, sqlc.UpdateScanStatusParams{
+        ID:          id,
+        Status:      string(status),
+        ErrorReason: nullString(reason),
+    })
 }
 
 func (r *ScanRepo) EnqueueProcessing(ctx context.Context, scanID string) error {
+    id, err := parseUUID(scanID)
+    if err != nil {
+        return err
+    }
+
     tx, err := r.db.BeginTx(ctx, nil)
     if err != nil {
         return err
@@ -43,10 +68,13 @@ func (r *ScanRepo) EnqueueProcessing(ctx context.Context, scanID string) error {
         _ = tx.Rollback()
     }()
 
-    if _, err := tx.ExecContext(ctx,
-        `UPDATE scans SET status = $2, error_reason = $3, updated_at = now() WHERE id = $1`,
-        scanID, string(domain.ScanProcessing), "",
-    ); err != nil {
+    qtx := r.q.WithTx(tx)
+
+    if err := qtx.UpdateScanStatus(ctx, sqlc.UpdateScanStatusParams{
+        ID:          id,
+        Status:      string(domain.ScanProcessing),
+        ErrorReason: nullString(""),
+    }); err != nil {
         return err
     }
 
@@ -55,10 +83,12 @@ func (r *ScanRepo) EnqueueProcessing(ctx context.Context, scanID string) error {
         return err
     }
 
-    if _, err := tx.ExecContext(ctx,
-        `INSERT INTO outbox (id, event_type, payload, status) VALUES ($1, $2, $3, $4)`,
-        uuid.NewString(), "scan.ocr", payload, "pending",
-    ); err != nil {
+    if err := qtx.CreateOutboxEvent(ctx, sqlc.CreateOutboxEventParams{
+        ID:        uuid.New(),
+        EventType: "scan.ocr",
+        Payload:   payload,
+        Status:    "pending",
+    }); err != nil {
         return err
     }
 
@@ -66,52 +96,64 @@ func (r *ScanRepo) EnqueueProcessing(ctx context.Context, scanID string) error {
 }
 
 func (r *ScanRepo) GetByID(ctx context.Context, scanID string) (*domain.Scan, error) {
-    row := r.db.QueryRowContext(ctx,
-        `SELECT id, user_id, file_key, status, webhook_url, error_reason, created_at, updated_at FROM scans WHERE id = $1`,
-        scanID,
-    )
+    id, err := parseUUID(scanID)
+    if err != nil {
+        return nil, err
+    }
 
-    var s domain.Scan
-    var status string
-    if err := row.Scan(&s.ID, &s.UserID, &s.FileKey, &status, &s.WebhookURL, &s.ErrorReason, &s.CreatedAt, &s.UpdatedAt); err != nil {
+    row, err := r.q.GetScanByID(ctx, id)
+    if err != nil {
         if errors.Is(err, sql.ErrNoRows) {
             return nil, domain.ErrNotFound
         }
         return nil, err
     }
-    s.Status = domain.ScanStatus(status)
-    return &s, nil
+
+    return &domain.Scan{
+        ID:          row.ID.String(),
+        UserID:      row.UserID.String(),
+        FileKey:     row.FileKey,
+        Status:      domain.ScanStatus(row.Status),
+        WebhookURL:  row.WebhookUrl.String,
+        ErrorReason: row.ErrorReason.String,
+        CreatedAt:   row.CreatedAt,
+        UpdatedAt:   row.UpdatedAt,
+    }, nil
 }
 
 func (r *ScanRepo) SaveResult(ctx context.Context, result *domain.ScanResult, items []domain.ScanItem) error {
-    _, err := r.db.ExecContext(ctx,
-        `INSERT INTO scan_results (scan_id, merchant, purchase_date, subtotal_cents, tax_cents, tip_cents, total_cents, confidence)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-         ON CONFLICT (scan_id) DO UPDATE SET
-            merchant = EXCLUDED.merchant,
-            purchase_date = EXCLUDED.purchase_date,
-            subtotal_cents = EXCLUDED.subtotal_cents,
-            tax_cents = EXCLUDED.tax_cents,
-            tip_cents = EXCLUDED.tip_cents,
-            total_cents = EXCLUDED.total_cents,
-            confidence = EXCLUDED.confidence,
-            parsed_at = now()`,
-        result.ScanID, result.Merchant, result.Date, result.Subtotal.Amount, result.Tax.Amount, result.Tip.Amount, result.Total.Amount, result.Confidence,
-    )
+    scanID, err := parseUUID(result.ScanID)
     if err != nil {
         return err
     }
 
-    if _, err := r.db.ExecContext(ctx, `DELETE FROM scan_items WHERE scan_id = $1`, result.ScanID); err != nil {
+    if err := r.q.SaveScanResult(ctx, sqlc.SaveScanResultParams{
+        ScanID:        scanID,
+        Merchant:      nullString(result.Merchant),
+        PurchaseDate:  nullTime(result.Date),
+        SubtotalCents: nullInt64(result.Subtotal.Amount),
+        TaxCents:      nullInt64(result.Tax.Amount),
+        TipCents:      nullInt64(result.Tip.Amount),
+        TotalCents:    nullInt64(result.Total.Amount),
+        Confidence:    nullFloat(result.Confidence),
+    }); err != nil {
+        return err
+    }
+
+    if err := r.q.DeleteScanItems(ctx, scanID); err != nil {
         return err
     }
 
     for _, item := range items {
-        if _, err := r.db.ExecContext(ctx,
-            `INSERT INTO scan_items (id, scan_id, name, quantity, amount_cents, line_no, confidence)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-            uuid.NewString(), result.ScanID, item.Name, item.Quantity, item.Amount.Amount, item.LineNo, item.Confidence,
-        ); err != nil {
+        if err := r.q.InsertScanItem(ctx, sqlc.InsertScanItemParams{
+            ID:          uuid.New(),
+            ScanID:      scanID,
+            Name:        item.Name,
+            Quantity:    int32(item.Quantity),
+            AmountCents: item.Amount.Amount,
+            LineNo:      int32(item.LineNo),
+            Confidence:  nullFloat(item.Confidence),
+        }); err != nil {
             return err
         }
     }
@@ -120,45 +162,82 @@ func (r *ScanRepo) SaveResult(ctx context.Context, result *domain.ScanResult, it
 }
 
 func (r *ScanRepo) GetResult(ctx context.Context, scanID string) (*domain.ScanResult, []domain.ScanItem, error) {
-    row := r.db.QueryRowContext(ctx,
-        `SELECT scan_id, merchant, purchase_date, subtotal_cents, tax_cents, tip_cents, total_cents, confidence, parsed_at
-         FROM scan_results WHERE scan_id = $1`,
-        scanID,
-    )
+    id, err := parseUUID(scanID)
+    if err != nil {
+        return nil, nil, err
+    }
 
-    var res domain.ScanResult
-    var subtotal, tax, tip, total int64
-    if err := row.Scan(&res.ScanID, &res.Merchant, &res.Date, &subtotal, &tax, &tip, &total, &res.Confidence, &res.ParsedAt); err != nil {
+    row, err := r.q.GetScanResult(ctx, id)
+    if err != nil {
         if errors.Is(err, sql.ErrNoRows) {
             return nil, nil, nil
         }
         return nil, nil, err
     }
-    res.Subtotal = domain.Money{Amount: subtotal}
-    res.Tax = domain.Money{Amount: tax}
-    res.Tip = domain.Money{Amount: tip}
-    res.Total = domain.Money{Amount: total}
 
-    rows, err := r.db.QueryContext(ctx,
-        `SELECT name, quantity, amount_cents, line_no, confidence FROM scan_items WHERE scan_id = $1 ORDER BY line_no ASC`,
-        scanID,
-    )
+    result := &domain.ScanResult{
+        ScanID:     row.ScanID.String(),
+        Merchant:   row.Merchant.String,
+        Date:       toTimePtr(row.PurchaseDate),
+        Subtotal:   domain.Money{Amount: row.SubtotalCents.Int64},
+        Tax:        domain.Money{Amount: row.TaxCents.Int64},
+        Tip:        domain.Money{Amount: row.TipCents.Int64},
+        Total:      domain.Money{Amount: row.TotalCents.Int64},
+        Confidence: row.Confidence.Float64,
+        ParsedAt:   row.ParsedAt,
+    }
+
+    rows, err := r.q.ListScanItems(ctx, id)
     if err != nil {
-        return &res, nil, err
-    }
-    defer rows.Close()
-
-    var items []domain.ScanItem
-    for rows.Next() {
-        var item domain.ScanItem
-        var amount int64
-        if err := rows.Scan(&item.Name, &item.Quantity, &amount, &item.LineNo, &item.Confidence); err != nil {
-            return &res, nil, err
-        }
-        item.ScanID = scanID
-        item.Amount = domain.Money{Amount: amount}
-        items = append(items, item)
+        return result, nil, err
     }
 
-    return &res, items, rows.Err()
+    items := make([]domain.ScanItem, 0, len(rows))
+    for _, row := range rows {
+        items = append(items, domain.ScanItem{
+            ScanID:     scanID,
+            Name:       row.Name,
+            Quantity:   int(row.Quantity),
+            Amount:     domain.Money{Amount: row.AmountCents},
+            LineNo:     int(row.LineNo),
+            Confidence: row.Confidence.Float64,
+        })
+    }
+
+    return result, items, nil
+}
+
+func nullString(s string) sql.NullString {
+    if s == "" {
+        return sql.NullString{}
+    }
+    return sql.NullString{String: s, Valid: true}
+}
+
+func nullTime(t *time.Time) sql.NullTime {
+    if t == nil {
+        return sql.NullTime{}
+    }
+    return sql.NullTime{Time: *t, Valid: true}
+}
+
+func nullInt64(v int64) sql.NullInt64 {
+    if v == 0 {
+        return sql.NullInt64{}
+    }
+    return sql.NullInt64{Int64: v, Valid: true}
+}
+
+func nullFloat(v float64) sql.NullFloat64 {
+    if v == 0 {
+        return sql.NullFloat64{}
+    }
+    return sql.NullFloat64{Float64: v, Valid: true}
+}
+
+func toTimePtr(t sql.NullTime) *time.Time {
+    if !t.Valid {
+        return nil
+    }
+    return &t.Time
 }

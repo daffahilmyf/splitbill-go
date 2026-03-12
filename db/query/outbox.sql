@@ -1,4 +1,4 @@
-﻿-- name: CreateOutboxEvent :exec
+-- name: CreateOutboxEvent :exec
 INSERT INTO outbox (id, event_type, payload, status)
 VALUES ($1, $2, $3, $4);
 

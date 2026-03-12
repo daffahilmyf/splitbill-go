@@ -1,4 +1,4 @@
-﻿-- name: CreateExpense :exec
+-- name: CreateExpense :exec
 INSERT INTO expenses (id, group_id, paid_by_user, amount_cents, description, incurred_at)
 VALUES ($1, $2, $3, $4, $5, $6);
 
