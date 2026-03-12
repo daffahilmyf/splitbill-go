@@ -152,6 +152,19 @@ func (s *GroupService) CreateInvite(ctx context.Context, userID string, input ap
 
 	return invite, nil
 }
+
+func (s *GroupService) ListInvites(ctx context.Context, userID, groupID string, pagination app.Pagination) ([]domain.Invite, int, error) {
+	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "group.list_invites")
+	defer span.End()
+
+	invites, total, err := s.Invites.ListByGroup(ctx, groupID, pagination)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, 0, err
+	}
+
+	return invites, total, nil
+}
 func (s *GroupService) AcceptInvite(ctx context.Context, userID string, input app.AcceptInviteInput) (*domain.Invite, error) {
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "group.accept_invite")
 	defer span.End()
@@ -172,6 +185,65 @@ func (s *GroupService) AcceptInvite(ctx context.Context, userID string, input ap
 
 	if invite.Status == domain.InviteAccepted {
 		return nil, domain.ErrConflict
+	}
+	if invite.Status != domain.InvitePending || time.Now().After(invite.ExpiresAt) {
+		return nil, domain.ErrInvalidInput
+	}
+
+	user, err := s.Users.GetByID(ctx, userID)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+	if !strings.EqualFold(user.Email, invite.Email) {
+		return nil, domain.ErrInvalidInput
+	}
+
+	membership := &domain.Membership{
+		ID:        uuid.NewString(),
+		GroupID:   invite.GroupID,
+		UserID:    userID,
+		Role:      "member",
+		CreatedAt: time.Now(),
+	}
+	if err := s.Members.Add(ctx, membership); err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+
+	acceptedAt := time.Now()
+	updated, err := s.Invites.MarkAccepted(ctx, invite.ID, acceptedAt)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+
+	updated.Token = ""
+	return updated, nil
+}
+func (s *GroupService) AcceptInviteByID(ctx context.Context, userID string, input app.AcceptInviteByIDInput) (*domain.Invite, error) {
+	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "group.accept_invite_by_id")
+	defer span.End()
+
+	if _, err := uuid.Parse(input.InviteID); err != nil {
+		return nil, domain.ErrInvalidInput
+	}
+	token := strings.TrimSpace(input.Token)
+	if token == "" {
+		return nil, domain.ErrInvalidInput
+	}
+
+	invite, err := s.Invites.GetByID(ctx, input.InviteID)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+	if invite.TokenHash != security.HashToken(token) {
+		return nil, domain.ErrInvalidInput
+	}
+
+	if invite.Status == domain.InviteAccepted {
+		return nil, domain.ErrInviteAccepted
 	}
 	if invite.Status != domain.InvitePending || time.Now().After(invite.ExpiresAt) {
 		return nil, domain.ErrInvalidInput

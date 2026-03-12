@@ -1,10 +1,11 @@
-﻿package domain
+package domain
 
 import "errors"
 
 var (
-    ErrNotFound     = errors.New("resource not found")
-    ErrUnauthorized = errors.New("unauthorized")
-    ErrInvalidInput = errors.New("invalid input")
-    ErrConflict     = errors.New("conflict")
+	ErrNotFound       = errors.New("resource not found")
+	ErrUnauthorized   = errors.New("unauthorized")
+	ErrInvalidInput   = errors.New("invalid input")
+	ErrConflict       = errors.New("conflict")
+	ErrInviteAccepted = errors.New("invite already accepted")
 )

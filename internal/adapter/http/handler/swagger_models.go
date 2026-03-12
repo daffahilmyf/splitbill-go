@@ -118,6 +118,11 @@ type InviteResponseEnvelope struct {
 	Meta *MetaModel     `json:"meta,omitempty"`
 }
 
+type InviteListEnvelope struct {
+	Data []InviteResponse `json:"data"`
+	Meta *MetaModel       `json:"meta,omitempty"`
+}
+
 // Expenses
 
 type SplitResponse struct {

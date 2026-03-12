@@ -109,3 +109,60 @@ func (q *Queries) MarkInviteAccepted(ctx context.Context, arg MarkInviteAccepted
 	)
 	return i, err
 }
+
+const countInvitesByGroup = `-- name: CountInvitesByGroup :one
+SELECT COUNT(1)
+FROM invites
+WHERE group_id = $1
+`
+
+func (q *Queries) CountInvitesByGroup(ctx context.Context, groupID uuid.UUID) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countInvitesByGroup, groupID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const listInvitesByGroupPaginated = `-- name: ListInvitesByGroupPaginated :many
+SELECT id, group_id, email, token_hash, status, expires_at, created_at, accepted_at
+FROM invites
+WHERE group_id = $1
+ORDER BY created_at DESC
+LIMIT $2 OFFSET $3
+`
+
+type ListInvitesByGroupPaginatedParams struct {
+	GroupID uuid.UUID
+	Limit   int32
+	Offset  int32
+}
+
+func (q *Queries) ListInvitesByGroupPaginated(ctx context.Context, arg ListInvitesByGroupPaginatedParams) ([]Invite, error) {
+	rows, err := q.db.QueryContext(ctx, listInvitesByGroupPaginated, arg.GroupID, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var items []Invite
+	for rows.Next() {
+		var i Invite
+		if err := rows.Scan(
+			&i.ID,
+			&i.GroupID,
+			&i.Email,
+			&i.TokenHash,
+			&i.Status,
+			&i.ExpiresAt,
+			&i.CreatedAt,
+			&i.AcceptedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

@@ -324,3 +324,97 @@ func (h *GroupHandler) AcceptInvite(c *gin.Context) {
 
 	writeData(c, http.StatusOK, toInviteResponse(*invite))
 }
+
+// ListInvites godoc
+// @Summary List invites
+// @Tags groups
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "group id"
+// @Param limit query int false "page size"
+// @Param offset query int false "offset"
+// @Success 200 {object} InviteListEnvelope
+// @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 404 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
+// @Router /v1/groups/{id}/invites [get]
+func (h *GroupHandler) ListInvites(c *gin.Context) {
+	userID, ok := middleware.UserID(c)
+	if !ok {
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
+		return
+	}
+
+	groupID := c.Param("id")
+	if !validateUUIDParam(c, "group_id", groupID) {
+		return
+	}
+
+	params, ok := parsePagination(c)
+	if !ok {
+		return
+	}
+
+	invites, total, err := h.uc.ListInvites(c.Request.Context(), userID, groupID, app.Pagination{Limit: params.Limit, Offset: params.Offset})
+	if err != nil {
+		writeError(c, err)
+		return
+	}
+
+	resp := make([]InviteResponse, 0, len(invites))
+	for _, inv := range invites {
+		resp = append(resp, toInviteResponse(inv))
+	}
+
+	writeDataWithMeta(c, http.StatusOK, resp, metaWithPagination(c, params, total))
+}
+
+// AcceptInviteByID godoc
+// @Summary Accept invite by id
+// @Tags groups
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "invite id"
+// @Param request body AcceptInviteRequest true "accept invite payload"
+// @Success 200 {object} InviteResponseEnvelope
+// @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 400 {object} ErrorEnvelopeInvalidJSON
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 409 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
+// @Router /v1/invites/{id}/accept [post]
+func (h *GroupHandler) AcceptInviteByID(c *gin.Context) {
+	userID, ok := middleware.UserID(c)
+	if !ok {
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
+		return
+	}
+
+	inviteID := c.Param("id")
+	if !validateUUIDParam(c, "invite_id", inviteID) {
+		return
+	}
+
+	var req AcceptInviteRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		writeBindError(c)
+		return
+	}
+	if err := h.validate.Struct(req); err != nil {
+		writeValidationError(c, err)
+		return
+	}
+
+	invite, err := h.uc.AcceptInviteByID(c.Request.Context(), userID, app.AcceptInviteByIDInput{InviteID: inviteID, Token: req.Token})
+	if err != nil {
+		writeError(c, err)
+		return
+	}
+	if invite != nil {
+		invite.Token = ""
+	}
+
+	writeData(c, http.StatusOK, toInviteResponse(*invite))
+}

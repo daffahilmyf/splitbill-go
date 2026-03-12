@@ -175,6 +175,8 @@ func writeError(c *gin.Context, err error) {
 		writeErrorResponse(c, http.StatusBadRequest, errcode.CodeInvalidInput, errcode.MsgInvalidInput, nil)
 	case domain.ErrConflict:
 		writeErrorResponse(c, http.StatusConflict, errcode.CodeConflict, errcode.MsgConflict, nil)
+	case domain.ErrInviteAccepted:
+		writeErrorResponse(c, http.StatusConflict, errcode.CodeInviteAlreadyAccepted, errcode.MsgInviteAlreadyAccepted, nil)
 	default:
 		writeErrorResponse(c, http.StatusInternalServerError, errcode.CodeInternal, errcode.MsgInternal, nil)
 	}

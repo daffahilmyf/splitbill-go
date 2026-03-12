@@ -268,6 +268,15 @@ definitions:
         example: ok
         type: string
     type: object
+  handler.InviteListEnvelope:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/handler.InviteResponse'
+        type: array
+      meta:
+        $ref: '#/definitions/handler.MetaModel'
+    type: object
   handler.InviteResponse:
     properties:
       accepted_at:
@@ -944,6 +953,49 @@ paths:
       tags:
       - expenses
   /v1/groups/{id}/invites:
+    get:
+      parameters:
+      - description: group id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: page size
+        in: query
+        name: limit
+        type: integer
+      - description: offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.InviteListEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+      security:
+      - BearerAuth: []
+      summary: List invites
+      tags:
+      - groups
     post:
       consumes:
       - application/json
@@ -1076,6 +1128,50 @@ paths:
       security:
       - BearerAuth: []
       summary: Add group member
+      tags:
+      - groups
+  /v1/invites/{id}/accept:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: invite id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: accept invite payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.AcceptInviteRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.InviteResponseEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeInvalidJSON'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+      security:
+      - BearerAuth: []
+      summary: Accept invite by id
       tags:
       - groups
   /v1/invites/accept:

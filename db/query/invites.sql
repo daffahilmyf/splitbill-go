@@ -16,3 +16,15 @@ UPDATE invites
 SET status = 'accepted', accepted_at = $2
 WHERE id = $1
 RETURNING id, group_id, email, token_hash, status, expires_at, created_at, accepted_at;
+
+-- name: CountInvitesByGroup :one
+SELECT COUNT(1)
+FROM invites
+WHERE group_id = $1;
+
+-- name: ListInvitesByGroupPaginated :many
+SELECT id, group_id, email, token_hash, status, expires_at, created_at, accepted_at
+FROM invites
+WHERE group_id = $1
+ORDER BY created_at DESC
+LIMIT $2 OFFSET $3;

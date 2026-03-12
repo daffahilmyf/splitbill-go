@@ -53,6 +53,11 @@ type AcceptInviteInput struct {
 	Token string
 }
 
+type AcceptInviteByIDInput struct {
+	InviteID string
+	Token    string
+}
+
 type GroupUsecase interface {
 	CreateGroup(ctx context.Context, userID string, input CreateGroupInput) (*domain.Group, error)
 	ListGroups(ctx context.Context, userID string, pagination Pagination) ([]domain.Group, int, error)
@@ -60,7 +65,9 @@ type GroupUsecase interface {
 	AddMember(ctx context.Context, userID string, input AddMemberInput) error
 	ListMembers(ctx context.Context, userID, groupID string, pagination Pagination) ([]domain.Membership, int, error)
 	CreateInvite(ctx context.Context, userID string, input CreateInviteInput) (*domain.Invite, error)
+	ListInvites(ctx context.Context, userID, groupID string, pagination Pagination) ([]domain.Invite, int, error)
 	AcceptInvite(ctx context.Context, userID string, input AcceptInviteInput) (*domain.Invite, error)
+	AcceptInviteByID(ctx context.Context, userID string, input AcceptInviteByIDInput) (*domain.Invite, error)
 }
 type CreateExpenseInput struct {
 	GroupID     string
