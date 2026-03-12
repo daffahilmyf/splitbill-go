@@ -4,11 +4,12 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
+
 	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/errcode"
 	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/middleware"
 	"github.com/daffahilmyf/split-bill-go/internal/app"
-	"github.com/gin-gonic/gin"
-	"github.com/go-playground/validator/v10"
 )
 
 type ExpenseHandler struct {
@@ -113,10 +114,7 @@ func (h *ExpenseHandler) CreateExpense(c *gin.Context) {
 		return
 	}
 
-	resp := make([]ExpenseResponse, 0, len(expenses))
-	for _, e := range expenses {
-		resp = append(resp, toExpenseResponse(e))
-	}
+	writeData(c, http.StatusCreated, toExpenseResponse(*expense))
 
 	writeDataWithMeta(c, http.StatusOK, resp, metaWithPagination(c, params, total))
 }
