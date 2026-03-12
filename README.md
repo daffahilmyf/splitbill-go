@@ -18,8 +18,8 @@
 - `ENV` (default: `development`)
 - `LOGLEVEL` (default: `info`)
 - `DATABASE_DSN`
-- `JWT_PRIVATEKEYPATH`
-- `JWT_PUBLICKEYPATH`
+- `JWT_PRIVATE_KEY_PATH`
+- `JWT_PUBLIC_KEY_PATH`
 - `JWT_ISSUER` (default: `splitbill`)
 - `JWT_AUDIENCE` (default: `splitbill`)
 - `JWT_ACCESSTTLMIN` (default: `15`)
@@ -53,3 +53,4 @@
 - `go run ./cmd/splitbill dlq redrive --limit 100`
 - `go run ./cmd/splitbill dlq redrive --subject scan.ocr.dlq --target scan.ocr`
 - `go run ./cmd/splitbill dlq redrive --dry-run`
+
