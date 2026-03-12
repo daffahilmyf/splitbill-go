@@ -59,3 +59,53 @@ func (q *Queries) GetInviteByID(ctx context.Context, id uuid.UUID) (Invite, erro
 	)
 	return i, err
 }
+
+const getInviteByTokenHash = `-- name: GetInviteByTokenHash :one
+SELECT id, group_id, email, token_hash, status, expires_at, created_at, accepted_at
+FROM invites
+WHERE token_hash = $1
+`
+
+func (q *Queries) GetInviteByTokenHash(ctx context.Context, tokenHash string) (Invite, error) {
+	row := q.db.QueryRowContext(ctx, getInviteByTokenHash, tokenHash)
+	var i Invite
+	err := row.Scan(
+		&i.ID,
+		&i.GroupID,
+		&i.Email,
+		&i.TokenHash,
+		&i.Status,
+		&i.ExpiresAt,
+		&i.CreatedAt,
+		&i.AcceptedAt,
+	)
+	return i, err
+}
+
+const markInviteAccepted = `-- name: MarkInviteAccepted :one
+UPDATE invites
+SET status = 'accepted', accepted_at = $2
+WHERE id = $1
+RETURNING id, group_id, email, token_hash, status, expires_at, created_at, accepted_at
+`
+
+type MarkInviteAcceptedParams struct {
+	ID         uuid.UUID
+	AcceptedAt time.Time
+}
+
+func (q *Queries) MarkInviteAccepted(ctx context.Context, arg MarkInviteAcceptedParams) (Invite, error) {
+	row := q.db.QueryRowContext(ctx, markInviteAccepted, arg.ID, arg.AcceptedAt)
+	var i Invite
+	err := row.Scan(
+		&i.ID,
+		&i.GroupID,
+		&i.Email,
+		&i.TokenHash,
+		&i.Status,
+		&i.ExpiresAt,
+		&i.CreatedAt,
+		&i.AcceptedAt,
+	)
+	return i, err
+}

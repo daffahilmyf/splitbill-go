@@ -35,8 +35,9 @@ type ExpenseRepository interface {
 type InviteRepository interface {
 	Create(ctx context.Context, invite *domain.Invite) error
 	GetByID(ctx context.Context, id string) (*domain.Invite, error)
+	GetByTokenHash(ctx context.Context, tokenHash string) (*domain.Invite, error)
+	MarkAccepted(ctx context.Context, id string, acceptedAt time.Time) (*domain.Invite, error)
 }
-
 type ScanRepository interface {
 	Create(ctx context.Context, scan *domain.Scan) error
 	UpdateStatus(ctx context.Context, scanID string, status domain.ScanStatus, reason string) error

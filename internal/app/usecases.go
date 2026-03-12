@@ -49,6 +49,10 @@ type CreateInviteInput struct {
 	Email   string
 }
 
+type AcceptInviteInput struct {
+	Token string
+}
+
 type GroupUsecase interface {
 	CreateGroup(ctx context.Context, userID string, input CreateGroupInput) (*domain.Group, error)
 	ListGroups(ctx context.Context, userID string, pagination Pagination) ([]domain.Group, int, error)
@@ -56,8 +60,8 @@ type GroupUsecase interface {
 	AddMember(ctx context.Context, userID string, input AddMemberInput) error
 	ListMembers(ctx context.Context, userID, groupID string, pagination Pagination) ([]domain.Membership, int, error)
 	CreateInvite(ctx context.Context, userID string, input CreateInviteInput) (*domain.Invite, error)
+	AcceptInvite(ctx context.Context, userID string, input AcceptInviteInput) (*domain.Invite, error)
 }
-
 type CreateExpenseInput struct {
 	GroupID     string
 	PaidByUser  string

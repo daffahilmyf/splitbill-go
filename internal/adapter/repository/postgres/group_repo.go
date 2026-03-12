@@ -221,3 +221,53 @@ func toTimePtrInvite(t sql.NullTime) *time.Time {
 	}
 	return &t.Time
 }
+func (r *InviteRepo) GetByTokenHash(ctx context.Context, tokenHash string) (*domain.Invite, error) {
+	row, err := r.q.GetInviteByTokenHash(ctx, tokenHash)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, domain.ErrNotFound
+		}
+		return nil, err
+	}
+
+	invite := &domain.Invite{
+		ID:         row.ID.String(),
+		GroupID:    row.GroupID.String(),
+		Email:      row.Email,
+		TokenHash:  row.TokenHash,
+		Status:     domain.InviteStatus(row.Status),
+		ExpiresAt:  row.ExpiresAt,
+		CreatedAt:  row.CreatedAt,
+		AcceptedAt: toTimePtrInvite(row.AcceptedAt),
+	}
+
+	return invite, nil
+}
+
+func (r *InviteRepo) MarkAccepted(ctx context.Context, id string, acceptedAt time.Time) (*domain.Invite, error) {
+	iid, err := uuid.Parse(id)
+	if err != nil {
+		return nil, domain.ErrInvalidInput
+	}
+
+	row, err := r.q.MarkInviteAccepted(ctx, sqlc.MarkInviteAcceptedParams{ID: iid, AcceptedAt: acceptedAt})
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, domain.ErrNotFound
+		}
+		return nil, err
+	}
+
+	invite := &domain.Invite{
+		ID:         row.ID.String(),
+		GroupID:    row.GroupID.String(),
+		Email:      row.Email,
+		TokenHash:  row.TokenHash,
+		Status:     domain.InviteStatus(row.Status),
+		ExpiresAt:  row.ExpiresAt,
+		CreatedAt:  row.CreatedAt,
+		AcceptedAt: toTimePtrInvite(row.AcceptedAt),
+	}
+
+	return invite, nil
+}

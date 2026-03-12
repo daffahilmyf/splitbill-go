@@ -31,6 +31,10 @@ type CreateInviteRequest struct {
 	Email string `json:"email" validate:"required,email,max=254" example:"user@example.com"`
 }
 
+type AcceptInviteRequest struct {
+	Token string `json:"token" validate:"required,min=16" example:"inv_token"`
+}
+
 // CreateGroup godoc
 // @Summary Create group
 // @Tags groups
@@ -276,4 +280,47 @@ func (h *GroupHandler) CreateInvite(c *gin.Context) {
 	}
 
 	writeData(c, http.StatusCreated, toInviteResponse(*invite))
+}
+
+// AcceptInvite godoc
+// @Summary Accept invite
+// @Tags groups
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body AcceptInviteRequest true "accept invite payload"
+// @Success 200 {object} InviteResponseEnvelope
+// @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 400 {object} ErrorEnvelopeInvalidJSON
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 409 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
+// @Router /v1/invites/accept [post]
+func (h *GroupHandler) AcceptInvite(c *gin.Context) {
+	userID, ok := middleware.UserID(c)
+	if !ok {
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
+		return
+	}
+
+	var req AcceptInviteRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		writeBindError(c)
+		return
+	}
+	if err := h.validate.Struct(req); err != nil {
+		writeValidationError(c, err)
+		return
+	}
+
+	invite, err := h.uc.AcceptInvite(c.Request.Context(), userID, app.AcceptInviteInput{Token: req.Token})
+	if err != nil {
+		writeError(c, err)
+		return
+	}
+	if invite != nil {
+		invite.Token = ""
+	}
+
+	writeData(c, http.StatusOK, toInviteResponse(*invite))
 }

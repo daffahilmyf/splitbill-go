@@ -28,6 +28,15 @@ definitions:
         example: too many requests
         type: string
     type: object
+  handler.AcceptInviteRequest:
+    properties:
+      token:
+        example: inv_token
+        minLength: 16
+        type: string
+    required:
+    - token
+    type: object
   handler.AddMemberRequest:
     properties:
       user_id:
@@ -1067,6 +1076,45 @@ paths:
       security:
       - BearerAuth: []
       summary: Add group member
+      tags:
+      - groups
+  /v1/invites/accept:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: accept invite payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.AcceptInviteRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.InviteResponseEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeInvalidJSON'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+      security:
+      - BearerAuth: []
+      summary: Accept invite
       tags:
       - groups
   /v1/me:

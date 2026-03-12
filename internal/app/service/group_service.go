@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/daffahilmyf/split-bill-go/internal/app"
@@ -15,11 +16,12 @@ type GroupService struct {
 	Groups    app.GroupRepository
 	Members   app.MembershipRepository
 	Invites   app.InviteRepository
+	Users     app.UserRepository
 	Notifier  app.Notifier
 	InviteTTL time.Duration
 }
 
-func NewGroupService(groups app.GroupRepository, members app.MembershipRepository, invites app.InviteRepository, notifier app.Notifier) *GroupService {
+func NewGroupService(groups app.GroupRepository, members app.MembershipRepository, invites app.InviteRepository, users app.UserRepository, notifier app.Notifier) *GroupService {
 	return &GroupService{
 		Groups:    groups,
 		Members:   members,
@@ -149,4 +151,60 @@ func (s *GroupService) CreateInvite(ctx context.Context, userID string, input ap
 	}
 
 	return invite, nil
+}
+func (s *GroupService) AcceptInvite(ctx context.Context, userID string, input app.AcceptInviteInput) (*domain.Invite, error) {
+	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "group.accept_invite")
+	defer span.End()
+
+	token := strings.TrimSpace(input.Token)
+	if token == "" {
+		return nil, domain.ErrInvalidInput
+	}
+
+	invite, err := s.Invites.GetByTokenHash(ctx, security.HashToken(token))
+	if err != nil {
+		recordSpanError(span, err)
+		if err == domain.ErrNotFound {
+			return nil, domain.ErrInvalidInput
+		}
+		return nil, err
+	}
+
+	if invite.Status == domain.InviteAccepted {
+		return nil, domain.ErrConflict
+	}
+	if invite.Status != domain.InvitePending || time.Now().After(invite.ExpiresAt) {
+		return nil, domain.ErrInvalidInput
+	}
+
+	user, err := s.Users.GetByID(ctx, userID)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+	if !strings.EqualFold(user.Email, invite.Email) {
+		return nil, domain.ErrInvalidInput
+	}
+
+	membership := &domain.Membership{
+		ID:        uuid.NewString(),
+		GroupID:   invite.GroupID,
+		UserID:    userID,
+		Role:      "member",
+		CreatedAt: time.Now(),
+	}
+	if err := s.Members.Add(ctx, membership); err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+
+	acceptedAt := time.Now()
+	updated, err := s.Invites.MarkAccepted(ctx, invite.ID, acceptedAt)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+
+	updated.Token = ""
+	return updated, nil
 }

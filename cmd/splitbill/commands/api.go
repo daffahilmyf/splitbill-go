@@ -90,7 +90,7 @@ var apiCmd = &cobra.Command{
 			notifier = noop.New(logger, cfg.Env, cfg.SMTP.NoopLogLevel)
 		}
 		authSvc := service.NewAuthService(users, tokens, tokenManager)
-		groupSvc := service.NewGroupService(groups, members, invites, notifier)
+		groupSvc := service.NewGroupService(groups, members, invites, users, notifier)
 		expenseSvc := service.NewExpenseService(expenses)
 		scanSvc := service.NewScanService(scans, store, nil, 5*1024*1024)
 
