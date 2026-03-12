@@ -19,20 +19,20 @@ func NewGroupHandler(uc app.GroupUsecase) *GroupHandler {
 }
 
 type CreateGroupRequest struct {
-	Name string `json:"name" validate:"required"`
+	Name string `json:"name" validate:"required" example:"Trip Bali"`
 }
 
 type AddMemberRequest struct {
-	UserID string `json:"user_id" validate:"required"`
+	UserID string `json:"user_id" validate:"required" example:"usr_123"`
 }
 
 type CreateInviteRequest struct {
-	Email string `json:"email" validate:"required,email"`
+	Email string `json:"email" validate:"required,email" example:"user@example.com"`
 }
 
 type GroupResponse struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID   string `json:"id" example:"grp_123"`
+	Name string `json:"name" example:"Trip Bali"`
 }
 
 // CreateGroup godoc
@@ -78,7 +78,7 @@ func (h *GroupHandler) CreateGroup(c *gin.Context) {
 // @Tags groups
 // @Produce json
 // @Security BearerAuth
-// @Success 200 {array} map[string]interface{}
+// @Success 200 {array} GroupModel
 // @Failure 401 {object} ErrorResponse
 // @Failure 500 {object} ErrorResponse
 // @Router /v1/groups [get]
@@ -104,7 +104,7 @@ func (h *GroupHandler) ListGroups(c *gin.Context) {
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "group id"
-// @Success 200 {object} map[string]interface{}
+// @Success 200 {object} GroupModel
 // @Failure 401 {object} ErrorResponse
 // @Failure 404 {object} ErrorResponse
 // @Failure 500 {object} ErrorResponse
@@ -170,7 +170,7 @@ func (h *GroupHandler) AddMember(c *gin.Context) {
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "group id"
-// @Success 200 {array} map[string]interface{}
+// @Success 200 {array} MembershipModel
 // @Failure 401 {object} ErrorResponse
 // @Failure 404 {object} ErrorResponse
 // @Failure 500 {object} ErrorResponse
@@ -199,7 +199,7 @@ func (h *GroupHandler) ListMembers(c *gin.Context) {
 // @Security BearerAuth
 // @Param id path string true "group id"
 // @Param request body CreateInviteRequest true "invite payload"
-// @Success 201 {object} map[string]interface{}
+// @Success 201 {object} InviteModel
 // @Failure 400 {object} ErrorResponse
 // @Failure 401 {object} ErrorResponse
 // @Failure 404 {object} ErrorResponse

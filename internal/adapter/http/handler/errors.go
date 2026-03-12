@@ -8,7 +8,7 @@ import (
 )
 
 type ErrorResponse struct {
-	Error string `json:"error"`
+	Error string `json:"error" example:"invalid payload"`
 }
 
 func writeError(c *gin.Context, err error) {

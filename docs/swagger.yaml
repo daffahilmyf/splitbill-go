@@ -1,0 +1,948 @@
+basePath: /
+definitions:
+  handler.AddMemberRequest:
+    properties:
+      user_id:
+        example: usr_123
+        type: string
+    required:
+    - user_id
+    type: object
+  handler.AuthResponse:
+    properties:
+      access_token:
+        example: access_token
+        type: string
+      expires_in_sec:
+        example: 900
+        type: integer
+      refresh_token:
+        example: refresh_token
+        type: string
+    type: object
+  handler.BalanceModel:
+    properties:
+      Amount:
+        $ref: '#/definitions/handler.MoneyModel'
+      UserID:
+        example: usr_123
+        type: string
+    type: object
+  handler.CreateExpenseRequest:
+    properties:
+      amount_cents:
+        example: 120000
+        type: integer
+      description:
+        example: Dinner
+        type: string
+      incurred_at:
+        example: 1700000000
+        type: integer
+      paid_by_user:
+        example: usr_123
+        type: string
+      splits:
+        items:
+          $ref: '#/definitions/handler.CreateSplitRequest'
+        minItems: 1
+        type: array
+    required:
+    - amount_cents
+    - description
+    - incurred_at
+    - paid_by_user
+    - splits
+    type: object
+  handler.CreateGroupRequest:
+    properties:
+      name:
+        example: Trip Bali
+        type: string
+    required:
+    - name
+    type: object
+  handler.CreateInviteRequest:
+    properties:
+      email:
+        example: user@example.com
+        type: string
+    required:
+    - email
+    type: object
+  handler.CreateScanRequest:
+    properties:
+      filename:
+        example: receipt.png
+        type: string
+      size_bytes:
+        example: 204800
+        type: integer
+      webhook_url:
+        example: ""
+        type: string
+    required:
+    - filename
+    - size_bytes
+    type: object
+  handler.CreateSplitRequest:
+    properties:
+      amount_cents:
+        example: 60000
+        type: integer
+      user_id:
+        example: usr_123
+        type: string
+    required:
+    - amount_cents
+    - user_id
+    type: object
+  handler.ErrorResponse:
+    properties:
+      error:
+        example: invalid payload
+        type: string
+    type: object
+  handler.ExpenseModel:
+    properties:
+      Amount:
+        $ref: '#/definitions/handler.MoneyModel'
+      CreatedAt:
+        example: "2026-03-12T04:00:00Z"
+        type: string
+      Description:
+        example: Dinner
+        type: string
+      GroupID:
+        example: grp_123
+        type: string
+      ID:
+        example: exp_123
+        type: string
+      IncurredAt:
+        example: "2026-03-12T04:00:00Z"
+        type: string
+      PaidByUser:
+        example: usr_123
+        type: string
+      Splits:
+        items:
+          $ref: '#/definitions/handler.SplitModel'
+        type: array
+    type: object
+  handler.GroupModel:
+    properties:
+      CreatedAt:
+        example: "2026-03-12T04:00:00Z"
+        type: string
+      ID:
+        example: grp_123
+        type: string
+      Name:
+        example: Trip Bali
+        type: string
+      OwnerID:
+        example: usr_123
+        type: string
+    type: object
+  handler.GroupResponse:
+    properties:
+      id:
+        example: grp_123
+        type: string
+      name:
+        example: Trip Bali
+        type: string
+    type: object
+  handler.HealthResponse:
+    properties:
+      status:
+        example: ok
+        type: string
+    type: object
+  handler.InviteModel:
+    properties:
+      AcceptedAt:
+        example: ""
+        type: string
+      CreatedAt:
+        example: "2026-03-12T04:00:00Z"
+        type: string
+      Email:
+        example: user@example.com
+        type: string
+      ExpiresAt:
+        example: "2026-03-13T04:00:00Z"
+        type: string
+      GroupID:
+        example: grp_123
+        type: string
+      ID:
+        example: inv_123
+        type: string
+      Status:
+        example: pending
+        type: string
+      Token:
+        example: inv_token
+        type: string
+    type: object
+  handler.LoginRequest:
+    properties:
+      email:
+        example: user@example.com
+        type: string
+      password:
+        example: strongpassword
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  handler.MeResponse:
+    properties:
+      display_name:
+        example: Daffa
+        type: string
+      email:
+        example: user@example.com
+        type: string
+      id:
+        example: usr_123
+        type: string
+    type: object
+  handler.MembershipModel:
+    properties:
+      CreatedAt:
+        example: "2026-03-12T04:00:00Z"
+        type: string
+      GroupID:
+        example: grp_123
+        type: string
+      ID:
+        example: mem_123
+        type: string
+      Role:
+        example: owner
+        type: string
+      UserID:
+        example: usr_123
+        type: string
+    type: object
+  handler.MoneyModel:
+    properties:
+      Amount:
+        example: 12345
+        type: integer
+      Currency:
+        example: USD
+        type: string
+    type: object
+  handler.RefreshRequest:
+    properties:
+      refresh_token:
+        example: refresh_token
+        type: string
+    required:
+    - refresh_token
+    type: object
+  handler.RegisterRequest:
+    properties:
+      display_name:
+        example: Daffa
+        type: string
+      email:
+        example: user@example.com
+        type: string
+      password:
+        example: strongpassword
+        minLength: 8
+        type: string
+    required:
+    - display_name
+    - email
+    - password
+    type: object
+  handler.ScanCreateResponse:
+    properties:
+      scan:
+        $ref: '#/definitions/handler.ScanModel'
+      upload_url:
+        example: https://s3.local/upload
+        type: string
+    type: object
+  handler.ScanGetResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/handler.ScanItemModel'
+        type: array
+      result:
+        $ref: '#/definitions/handler.ScanResultModel'
+      scan:
+        $ref: '#/definitions/handler.ScanModel'
+    type: object
+  handler.ScanItemModel:
+    properties:
+      Amount:
+        $ref: '#/definitions/handler.MoneyModel'
+      Confidence:
+        example: 0.9
+        type: number
+      LineNo:
+        example: 1
+        type: integer
+      Name:
+        example: Latte
+        type: string
+      Quantity:
+        example: 1
+        type: integer
+      ScanID:
+        example: scan_123
+        type: string
+    type: object
+  handler.ScanModel:
+    properties:
+      CreatedAt:
+        example: "2026-03-12T04:00:00Z"
+        type: string
+      ErrorReason:
+        example: ""
+        type: string
+      FileKey:
+        example: receipts/scan_123.png
+        type: string
+      ID:
+        example: scan_123
+        type: string
+      Status:
+        example: pending
+        type: string
+      UpdatedAt:
+        example: "2026-03-12T04:00:00Z"
+        type: string
+      UserID:
+        example: usr_123
+        type: string
+      WebhookURL:
+        example: ""
+        type: string
+    type: object
+  handler.ScanResultModel:
+    properties:
+      Confidence:
+        example: 0.92
+        type: number
+      Date:
+        example: "2026-03-12T00:00:00Z"
+        type: string
+      Merchant:
+        example: Cafe
+        type: string
+      ParsedAt:
+        example: "2026-03-12T04:01:00Z"
+        type: string
+      ScanID:
+        example: scan_123
+        type: string
+      Subtotal:
+        $ref: '#/definitions/handler.MoneyModel'
+      Tax:
+        $ref: '#/definitions/handler.MoneyModel'
+      Tip:
+        $ref: '#/definitions/handler.MoneyModel'
+      Total:
+        $ref: '#/definitions/handler.MoneyModel'
+    type: object
+  handler.SplitModel:
+    properties:
+      Amount:
+        $ref: '#/definitions/handler.MoneyModel'
+      ExpenseID:
+        example: exp_123
+        type: string
+      ID:
+        example: spl_123
+        type: string
+      UserID:
+        example: usr_123
+        type: string
+    type: object
+info:
+  contact: {}
+  description: Splitbill API
+  title: Splitbill API
+  version: "1.0"
+paths:
+  /healthz:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.HealthResponse'
+      summary: Health check
+      tags:
+      - health
+  /readyz:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.HealthResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/handler.HealthResponse'
+      summary: Readiness check
+      tags:
+      - health
+  /v1/auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Login and return tokens
+      parameters:
+      - description: login payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.AuthResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+      summary: Login
+      tags:
+      - auth
+  /v1/auth/refresh:
+    post:
+      consumes:
+      - application/json
+      description: Refresh access token using refresh token
+      parameters:
+      - description: refresh payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.RefreshRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.AuthResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+      summary: Refresh token
+      tags:
+      - auth
+  /v1/auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Register a new user and return tokens
+      parameters:
+      - description: register payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.AuthResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+      summary: Register user
+      tags:
+      - auth
+  /v1/groups:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/handler.GroupModel'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List groups
+      tags:
+      - groups
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: create group payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.CreateGroupRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.GroupResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create group
+      tags:
+      - groups
+  /v1/groups/{id}:
+    get:
+      parameters:
+      - description: group id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.GroupModel'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get group
+      tags:
+      - groups
+  /v1/groups/{id}/balances:
+    get:
+      parameters:
+      - description: group id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/handler.BalanceModel'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get balances
+      tags:
+      - expenses
+  /v1/groups/{id}/expenses:
+    get:
+      parameters:
+      - description: group id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/handler.ExpenseModel'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List expenses
+      tags:
+      - expenses
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: group id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: create expense payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.CreateExpenseRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.ExpenseModel'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create expense
+      tags:
+      - expenses
+  /v1/groups/{id}/invites:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: group id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: invite payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.CreateInviteRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.InviteModel'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create invite
+      tags:
+      - groups
+  /v1/groups/{id}/members:
+    get:
+      parameters:
+      - description: group id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/handler.MembershipModel'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List group members
+      tags:
+      - groups
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: group id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: add member payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.AddMemberRequest'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Add group member
+      tags:
+      - groups
+  /v1/me:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.MeResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get current user
+      tags:
+      - auth
+  /v1/scans:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: create scan payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.CreateScanRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.ScanCreateResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create scan
+      tags:
+      - scans
+  /v1/scans/{id}:
+    get:
+      parameters:
+      - description: scan id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.ScanGetResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get scan
+      tags:
+      - scans
+  /v1/scans/{id}/finalize:
+    post:
+      parameters:
+      - description: scan id
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Finalize scan
+      tags:
+      - scans
+securityDefinitions:
+  BearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

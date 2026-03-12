@@ -19,16 +19,16 @@ func NewExpenseHandler(uc app.ExpenseUsecase) *ExpenseHandler {
 }
 
 type CreateExpenseRequest struct {
-	PaidByUser  string               `json:"paid_by_user" validate:"required"`
-	AmountCents int64                `json:"amount_cents" validate:"required"`
-	Description string               `json:"description" validate:"required"`
-	IncurredAt  int64                `json:"incurred_at" validate:"required"`
+	PaidByUser  string               `json:"paid_by_user" validate:"required" example:"usr_123"`
+	AmountCents int64                `json:"amount_cents" validate:"required" example:"120000"`
+	Description string               `json:"description" validate:"required" example:"Dinner"`
+	IncurredAt  int64                `json:"incurred_at" validate:"required" example:"1700000000"`
 	Splits      []CreateSplitRequest `json:"splits" validate:"required,min=1,dive"`
 }
 
 type CreateSplitRequest struct {
-	UserID      string `json:"user_id" validate:"required"`
-	AmountCents int64  `json:"amount_cents" validate:"required"`
+	UserID      string `json:"user_id" validate:"required" example:"usr_123"`
+	AmountCents int64  `json:"amount_cents" validate:"required" example:"60000"`
 }
 
 // CreateExpense godoc
@@ -39,7 +39,7 @@ type CreateSplitRequest struct {
 // @Security BearerAuth
 // @Param id path string true "group id"
 // @Param request body CreateExpenseRequest true "create expense payload"
-// @Success 201 {object} map[string]interface{}
+// @Success 201 {object} ExpenseModel
 // @Failure 400 {object} ErrorResponse
 // @Failure 401 {object} ErrorResponse
 // @Failure 404 {object} ErrorResponse
@@ -89,7 +89,7 @@ func (h *ExpenseHandler) CreateExpense(c *gin.Context) {
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "group id"
-// @Success 200 {array} map[string]interface{}
+// @Success 200 {array} ExpenseModel
 // @Failure 401 {object} ErrorResponse
 // @Failure 404 {object} ErrorResponse
 // @Failure 500 {object} ErrorResponse
@@ -116,7 +116,7 @@ func (h *ExpenseHandler) ListExpenses(c *gin.Context) {
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "group id"
-// @Success 200 {array} map[string]interface{}
+// @Success 200 {array} BalanceModel
 // @Failure 401 {object} ErrorResponse
 // @Failure 404 {object} ErrorResponse
 // @Failure 500 {object} ErrorResponse

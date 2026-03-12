@@ -19,9 +19,9 @@ func NewScanHandler(uc app.ScanUsecase) *ScanHandler {
 }
 
 type CreateScanRequest struct {
-	Filename   string `json:"filename" validate:"required"`
-	SizeBytes  int64  `json:"size_bytes" validate:"required"`
-	WebhookURL string `json:"webhook_url"`
+	Filename   string `json:"filename" validate:"required" example:"receipt.png"`
+	SizeBytes  int64  `json:"size_bytes" validate:"required" example:"204800"`
+	WebhookURL string `json:"webhook_url" example:""`
 }
 
 // CreateScan godoc
@@ -31,7 +31,7 @@ type CreateScanRequest struct {
 // @Produce json
 // @Security BearerAuth
 // @Param request body CreateScanRequest true "create scan payload"
-// @Success 201 {object} map[string]interface{}
+// @Success 201 {object} ScanCreateResponse
 // @Failure 400 {object} ErrorResponse
 // @Failure 401 {object} ErrorResponse
 // @Failure 500 {object} ErrorResponse
@@ -100,7 +100,7 @@ func (h *ScanHandler) FinalizeScan(c *gin.Context) {
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "scan id"
-// @Success 200 {object} map[string]interface{}
+// @Success 200 {object} ScanGetResponse
 // @Failure 401 {object} ErrorResponse
 // @Failure 404 {object} ErrorResponse
 // @Failure 500 {object} ErrorResponse

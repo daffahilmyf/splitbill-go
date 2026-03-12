@@ -19,30 +19,30 @@ func NewAuthHandler(uc app.AuthUsecase) *AuthHandler {
 }
 
 type RegisterRequest struct {
-	Email       string `json:"email" validate:"required,email"`
-	Password    string `json:"password" validate:"required,min=8"`
-	DisplayName string `json:"display_name" validate:"required"`
+	Email       string `json:"email" validate:"required,email" example:"user@example.com"`
+	Password    string `json:"password" validate:"required,min=8" example:"strongpassword"`
+	DisplayName string `json:"display_name" validate:"required" example:"Daffa"`
 }
 
 type LoginRequest struct {
-	Email    string `json:"email" validate:"required,email"`
-	Password string `json:"password" validate:"required"`
+	Email    string `json:"email" validate:"required,email" example:"user@example.com"`
+	Password string `json:"password" validate:"required" example:"strongpassword"`
 }
 
 type RefreshRequest struct {
-	RefreshToken string `json:"refresh_token" validate:"required"`
+	RefreshToken string `json:"refresh_token" validate:"required" example:"refresh_token"`
 }
 
 type AuthResponse struct {
-	AccessToken  string `json:"access_token"`
-	RefreshToken string `json:"refresh_token"`
-	ExpiresInSec int    `json:"expires_in_sec"`
+	AccessToken  string `json:"access_token" example:"access_token"`
+	RefreshToken string `json:"refresh_token" example:"refresh_token"`
+	ExpiresInSec int    `json:"expires_in_sec" example:"900"`
 }
 
 type MeResponse struct {
-	ID          string `json:"id"`
-	Email       string `json:"email"`
-	DisplayName string `json:"display_name"`
+	ID          string `json:"id" example:"usr_123"`
+	Email       string `json:"email" example:"user@example.com"`
+	DisplayName string `json:"display_name" example:"Daffa"`
 }
 
 // Register godoc
