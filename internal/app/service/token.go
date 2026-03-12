@@ -1,4 +1,4 @@
-﻿package service
+package service
 
 import (
     "crypto/rand"
@@ -12,3 +12,4 @@ func generateRandomToken() (string, error) {
     }
     return base64.RawURLEncoding.EncodeToString(b), nil
 }
+

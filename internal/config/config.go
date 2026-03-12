@@ -77,8 +77,9 @@ type WebhookConfig struct {
 type TelemetryConfig struct {
 	ServiceName     string `mapstructure:"service_name"`
 	OTLPEndpoint    string
-	OTLPInsecure    bool   `mapstructure:"otlp_insecure"`
-	MetricsEndpoint string `mapstructure:"metrics_endpoint"`
+	OTLPInsecure    bool    `mapstructure:"otlp_insecure"`
+	MetricsEndpoint string  `mapstructure:"metrics_endpoint"`
+	SamplingRatio   float64 `mapstructure:"sampling_ratio"`
 }
 
 func Load(path string) (*Config, error) {
@@ -188,6 +189,7 @@ func bindEnv(v *viper.Viper) {
 		"telemetry.otlpendpoint",
 		"telemetry.otlp_insecure",
 		"telemetry.metrics_endpoint",
+		"telemetry.sampling_ratio",
 	}
 
 	for _, key := range keys {
@@ -222,4 +224,5 @@ func setDefaults(v *viper.Viper) {
 
 	v.SetDefault("telemetry.service_name", "splitbill")
 	v.SetDefault("telemetry.metrics_endpoint", "/metrics")
+	v.SetDefault("telemetry.sampling_ratio", 1.0)
 }

@@ -64,7 +64,7 @@ services:
       SPLITBILL_JWT_PRIVATE_KEY_PATH: /app/keys/jwt_private.pem
       SPLITBILL_JWT_PUBLIC_KEY_PATH: /app/keys/jwt_public.pem
       SPLITBILL_TELEMETRY_OTLPENDPOINT: jaeger:4317
-      SPLITBILL_TELEMETRY_OTLPINSECURE: "true"
+      SPLITBILL_TELEMETRY_OTLP_INSECURE: "true"
     ports:
       - "8080:8080"
       - "19090:9090"
@@ -94,7 +94,7 @@ services:
       SPLITBILL_S3_SECRETKEY: minio123
       SPLITBILL_S3_USESSL: "false"
       SPLITBILL_TELEMETRY_OTLPENDPOINT: jaeger:4317
-      SPLITBILL_TELEMETRY_OTLPINSECURE: "true"
+      SPLITBILL_TELEMETRY_OTLP_INSECURE: "true"
     depends_on:
       postgres:
         condition: service_healthy

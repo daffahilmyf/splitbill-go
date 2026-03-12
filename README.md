@@ -44,7 +44,7 @@
 - `OCR_LANGUAGE` (default: `eng`)
 - `WEBHOOK_SECRET` (default: empty)
 - `TELEMETRY_OTLPENDPOINT`
-- `TELEMETRY_OTLPINSECURE` (default: `false`)
+- `TELEMETRY_OTLP_INSECURE` (default: `false`)
 - `TELEMETRY_METRICSENDPOINT` (default: `/metrics`)
 
 ## Tests
@@ -63,3 +63,4 @@
 - `go run ./cmd/splitbill dlq redrive --limit 100`
 - `go run ./cmd/splitbill dlq redrive --subject scan.ocr.dlq --target scan.ocr`
 - `go run ./cmd/splitbill dlq redrive --dry-run`
+
