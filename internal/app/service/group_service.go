@@ -420,7 +420,7 @@ func (s *GroupService) ListInvites(ctx context.Context, userID, groupID string, 
 
 	if err := s.requireMember(ctx, groupID, userID); err != nil {
 		recordSpanError(span, err)
-		return nil, err
+		return nil, 0, err
 	}
 
 	invites, total, err := s.Invites.ListByGroup(ctx, groupID, pagination)
