@@ -36,8 +36,20 @@ DELETE FROM scan_items WHERE scan_id = $1;
 INSERT INTO scan_items (id, scan_id, name, quantity, amount_cents, line_no, confidence)
 VALUES ($1, $2, $3, $4, $5, $6, $7);
 
+-- name: CountScanItems :one
+SELECT COUNT(*)
+FROM scan_items
+WHERE scan_id = $1;
+
 -- name: ListScanItems :many
 SELECT name, quantity, amount_cents, line_no, confidence
 FROM scan_items
 WHERE scan_id = $1
 ORDER BY line_no ASC;
+
+-- name: ListScanItemsPaginated :many
+SELECT name, quantity, amount_cents, line_no, confidence
+FROM scan_items
+WHERE scan_id = $1
+ORDER BY line_no ASC
+LIMIT $2 OFFSET $3;

@@ -12,6 +12,19 @@ import (
 	"github.com/google/uuid"
 )
 
+const countScanItems = `-- name: CountScanItems :one
+SELECT COUNT(*)
+FROM scan_items
+WHERE scan_id = $1
+`
+
+func (q *Queries) CountScanItems(ctx context.Context, scanID uuid.UUID) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countScanItems, scanID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createScan = `-- name: CreateScan :exec
 INSERT INTO scans (id, user_id, file_key, status, webhook_url, error_reason)
 VALUES ($1, $2, $3, $4, $5, $6)
@@ -144,6 +157,57 @@ func (q *Queries) ListScanItems(ctx context.Context, scanID uuid.UUID) ([]ListSc
 	var items []ListScanItemsRow
 	for rows.Next() {
 		var i ListScanItemsRow
+		if err := rows.Scan(
+			&i.Name,
+			&i.Quantity,
+			&i.AmountCents,
+			&i.LineNo,
+			&i.Confidence,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listScanItemsPaginated = `-- name: ListScanItemsPaginated :many
+SELECT name, quantity, amount_cents, line_no, confidence
+FROM scan_items
+WHERE scan_id = $1
+ORDER BY line_no ASC
+LIMIT $2 OFFSET $3
+`
+
+type ListScanItemsPaginatedParams struct {
+	ScanID uuid.UUID
+	Limit  int32
+	Offset int32
+}
+
+type ListScanItemsPaginatedRow struct {
+	Name        string
+	Quantity    int32
+	AmountCents int64
+	LineNo      int32
+	Confidence  sql.NullFloat64
+}
+
+func (q *Queries) ListScanItemsPaginated(ctx context.Context, arg ListScanItemsPaginatedParams) ([]ListScanItemsPaginatedRow, error) {
+	rows, err := q.db.QueryContext(ctx, listScanItemsPaginated, arg.ScanID, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListScanItemsPaginatedRow
+	for rows.Next() {
+		var i ListScanItemsPaginatedRow
 		if err := rows.Scan(
 			&i.Name,
 			&i.Quantity,
