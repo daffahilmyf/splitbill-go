@@ -376,7 +376,43 @@ func (h *ExpenseHandler) CreatePayment(c *gin.Context) {
 	writeData(c, http.StatusCreated, toPaymentResponse(*payment))
 }
 
-// ListPayments godoc
+// DeletePayment godoc
+// @Summary Delete payment
+// @Tags expenses
+// @Security BearerAuth
+// @Param id path string true "group id"
+// @Param payment_id path string true "payment id"
+// @Success 204
+// @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 403 {object} ErrorEnvelopeModel
+// @Failure 404 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
+// @Router /v1/groups/{id}/payments/{payment_id} [delete]
+func (h *ExpenseHandler) DeletePayment(c *gin.Context) {
+	userID, ok := middleware.UserID(c)
+	if !ok {
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
+		return
+	}
+
+	groupID := c.Param("id")
+	if !validateUUIDParam(c, "group_id", groupID) {
+		return
+	}
+
+	paymentID := c.Param("payment_id")
+	if !validateUUIDParam(c, "payment_id", paymentID) {
+		return
+	}
+
+	if err := h.uc.DeletePayment(c.Request.Context(), userID, groupID, paymentID); err != nil {
+		writeError(c, err)
+		return
+	}
+
+	c.Status(http.StatusNoContent)
+} // ListPayments godoc
 // @Summary List payments
 // @Tags expenses
 // @Produce json

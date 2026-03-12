@@ -117,3 +117,12 @@ SELECT id, group_id, paid_by_user, amount_cents, description, incurred_at, creat
 FROM expenses
 WHERE id = $1;
 
+-- name: GetPaymentByID :one
+SELECT id, group_id, payer_id, payee_id, amount_cents, paid_at, created_at
+FROM payments
+WHERE id = $1;
+
+-- name: DeletePayment :exec
+DELETE FROM payments
+WHERE id = $1;
+

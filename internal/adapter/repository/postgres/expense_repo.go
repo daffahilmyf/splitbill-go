@@ -248,6 +248,40 @@ func (r *ExpenseRepo) ListBalancesByGroup(ctx context.Context, groupID string, p
 	return balances, int(total), nil
 }
 
+func (r *ExpenseRepo) GetPaymentByID(ctx context.Context, paymentID string) (*domain.Payment, error) {
+	id, err := uuid.Parse(paymentID)
+	if err != nil {
+		return nil, domain.ErrInvalidInput
+	}
+
+	row, err := r.q.GetPaymentByID(ctx, id)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, domain.ErrNotFound
+		}
+		return nil, err
+	}
+
+	return &domain.Payment{
+		ID:        row.ID.String(),
+		GroupID:   row.GroupID.String(),
+		PayerID:   row.PayerID.String(),
+		PayeeID:   row.PayeeID.String(),
+		Amount:    domain.Money{Amount: row.AmountCents},
+		PaidAt:    row.PaidAt,
+		CreatedAt: row.CreatedAt,
+	}, nil
+}
+
+func (r *ExpenseRepo) DeletePayment(ctx context.Context, paymentID string) error {
+	id, err := uuid.Parse(paymentID)
+	if err != nil {
+		return domain.ErrInvalidInput
+	}
+
+	return r.q.DeletePayment(ctx, id)
+}
+
 func (r *ExpenseRepo) CreatePayment(ctx context.Context, payment *domain.Payment) error {
 	id, err := uuid.Parse(payment.ID)
 	if err != nil {

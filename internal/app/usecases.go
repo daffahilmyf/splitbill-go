@@ -143,6 +143,7 @@ type ExpenseUsecase interface {
 	DeleteExpense(ctx context.Context, userID string, expenseID string) error
 	CreatePayment(ctx context.Context, userID string, input CreatePaymentInput) (*domain.Payment, error)
 	ListPayments(ctx context.Context, userID, groupID string, pagination Pagination) ([]domain.Payment, int, error)
+	DeletePayment(ctx context.Context, userID, groupID, paymentID string) error
 	ListExpenses(ctx context.Context, userID, groupID string, pagination Pagination) ([]domain.Expense, int, error)
 	GetBalances(ctx context.Context, userID, groupID string, pagination Pagination) ([]Balance, int, error)
 }

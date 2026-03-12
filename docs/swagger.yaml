@@ -1562,6 +1562,47 @@ paths:
       summary: Create payment
       tags:
       - expenses
+  /v1/groups/{id}/payments/{payment_id}:
+    delete:
+      parameters:
+      - description: group id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: payment id
+        in: path
+        name: payment_id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+      security:
+      - BearerAuth: []
+      summary: Delete payment
+      tags:
+      - expenses
   /v1/groups/{id}/transfer-ownership:
     post:
       consumes:

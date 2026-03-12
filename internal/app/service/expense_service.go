@@ -416,6 +416,33 @@ func (s *ExpenseService) CreatePayment(ctx context.Context, userID string, input
 	return payment, nil
 }
 
+func (s *ExpenseService) DeletePayment(ctx context.Context, userID, groupID, paymentID string) error {
+	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "expense.delete_payment")
+	span.SetAttributes(attribute.String("payment.id", paymentID), attribute.String("group.id", groupID))
+	defer span.End()
+
+	payment, err := s.Repo.GetPaymentByID(ctx, paymentID)
+	if err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+	if payment.GroupID != groupID {
+		return domain.ErrForbidden
+	}
+
+	if err := s.validateGroupMembers(ctx, groupID, userID); err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+
+	if err := s.Repo.DeletePayment(ctx, paymentID); err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+
+	return nil
+}
+
 func (s *ExpenseService) ListPayments(ctx context.Context, userID, groupID string, pagination app.Pagination) ([]domain.Payment, int, error) {
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "expense.list_payments")
 	defer span.End()

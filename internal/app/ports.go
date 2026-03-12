@@ -42,6 +42,8 @@ type ExpenseRepository interface {
 	GetExpenseByID(ctx context.Context, expenseID string) (*domain.Expense, error)
 	CreatePayment(ctx context.Context, payment *domain.Payment) error
 	ListPaymentsByGroup(ctx context.Context, groupID string, pagination Pagination) ([]domain.Payment, int, error)
+	GetPaymentByID(ctx context.Context, paymentID string) (*domain.Payment, error)
+	DeletePayment(ctx context.Context, paymentID string) error
 }
 
 type InviteRepository interface {
