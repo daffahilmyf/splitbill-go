@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"sort"
 	"time"
 
 	"github.com/daffahilmyf/split-bill-go/internal/app"
@@ -62,27 +63,28 @@ func (s *ExpenseService) CreateExpense(ctx context.Context, userID string, input
 	return expense, nil
 }
 
-func (s *ExpenseService) ListExpenses(ctx context.Context, userID, groupID string) ([]domain.Expense, error) {
+func (s *ExpenseService) ListExpenses(ctx context.Context, userID, groupID string, pagination app.Pagination) ([]domain.Expense, int, error) {
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "expense.list")
 	defer span.End()
 
-	expenses, err := s.Repo.ListByGroup(ctx, groupID)
+	expenses, total, err := s.Repo.ListByGroup(ctx, groupID, pagination)
 	if err != nil {
 		recordSpanError(span, err)
-		return nil, err
+		return nil, 0, err
 	}
 
-	return expenses, nil
+	return expenses, total, nil
 }
 
-func (s *ExpenseService) GetBalances(ctx context.Context, userID, groupID string) ([]app.Balance, error) {
+func (s *ExpenseService) GetBalances(ctx context.Context, userID, groupID string, pagination app.Pagination) ([]app.Balance, int, error) {
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "expense.balances")
 	defer span.End()
 
-	expenses, err := s.Repo.ListByGroup(ctx, groupID)
+	// Balances are derived; compute from full expense history for correctness.
+	expenses, err := s.Repo.ListByGroupAll(ctx, groupID)
 	if err != nil {
 		recordSpanError(span, err)
-		return nil, err
+		return nil, 0, err
 	}
 
 	balances := map[string]int64{}
@@ -93,7 +95,7 @@ func (s *ExpenseService) GetBalances(ctx context.Context, userID, groupID string
 		splits, err := s.Repo.ListSplitsByExpense(ctx, exp.ID)
 		if err != nil {
 			recordSpanError(span, err)
-			return nil, err
+			return nil, 0, err
 		}
 		for _, split := range splits {
 			balances[split.UserID] -= split.Amount.Amount
@@ -101,12 +103,23 @@ func (s *ExpenseService) GetBalances(ctx context.Context, userID, groupID string
 	}
 
 	result := make([]app.Balance, 0, len(balances))
-	for userID, amount := range balances {
-		result = append(result, app.Balance{
-			UserID: userID,
-			Amount: domain.Money{Amount: amount},
-		})
+	for id, amount := range balances {
+		result = append(result, app.Balance{UserID: id, Amount: domain.Money{Amount: amount}})
 	}
 
-	return result, nil
+	sort.Slice(result, func(i, j int) bool {
+		return result[i].UserID < result[j].UserID
+	})
+
+	total := len(result)
+	start := pagination.Offset
+	if start > total {
+		return []app.Balance{}, total, nil
+	}
+	end := start + pagination.Limit
+	if end > total {
+		end = total
+	}
+
+	return result[start:end], total, nil
 }

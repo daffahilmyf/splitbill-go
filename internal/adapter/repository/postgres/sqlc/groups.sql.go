@@ -34,6 +34,33 @@ func (q *Queries) AddGroupMember(ctx context.Context, arg AddGroupMemberParams) 
 	return err
 }
 
+const countGroupMembers = `-- name: CountGroupMembers :one
+SELECT COUNT(*)
+FROM group_members
+WHERE group_id = $1
+`
+
+func (q *Queries) CountGroupMembers(ctx context.Context, groupID uuid.UUID) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countGroupMembers, groupID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countGroupsByUser = `-- name: CountGroupsByUser :one
+SELECT COUNT(*)
+FROM groups g
+JOIN group_members gm ON gm.group_id = g.id
+WHERE gm.user_id = $1
+`
+
+func (q *Queries) CountGroupsByUser(ctx context.Context, userID uuid.UUID) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countGroupsByUser, userID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createGroup = `-- name: CreateGroup :exec
 INSERT INTO groups (id, name, owner_id)
 VALUES ($1, $2, $3)
@@ -104,6 +131,49 @@ func (q *Queries) ListGroupMembers(ctx context.Context, groupID uuid.UUID) ([]Gr
 	return items, nil
 }
 
+const listGroupMembersPaginated = `-- name: ListGroupMembersPaginated :many
+SELECT id, group_id, user_id, role, created_at
+FROM group_members
+WHERE group_id = $1
+ORDER BY created_at ASC
+LIMIT $2 OFFSET $3
+`
+
+type ListGroupMembersPaginatedParams struct {
+	GroupID uuid.UUID
+	Limit   int32
+	Offset  int32
+}
+
+func (q *Queries) ListGroupMembersPaginated(ctx context.Context, arg ListGroupMembersPaginatedParams) ([]GroupMember, error) {
+	rows, err := q.db.QueryContext(ctx, listGroupMembersPaginated, arg.GroupID, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GroupMember
+	for rows.Next() {
+		var i GroupMember
+		if err := rows.Scan(
+			&i.ID,
+			&i.GroupID,
+			&i.UserID,
+			&i.Role,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listGroupsByUser = `-- name: ListGroupsByUser :many
 SELECT g.id, g.name, g.owner_id, g.created_at
 FROM groups g
@@ -114,6 +184,49 @@ ORDER BY g.created_at DESC
 
 func (q *Queries) ListGroupsByUser(ctx context.Context, userID uuid.UUID) ([]Group, error) {
 	rows, err := q.db.QueryContext(ctx, listGroupsByUser, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Group
+	for rows.Next() {
+		var i Group
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.OwnerID,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listGroupsByUserPaginated = `-- name: ListGroupsByUserPaginated :many
+SELECT g.id, g.name, g.owner_id, g.created_at
+FROM groups g
+JOIN group_members gm ON gm.group_id = g.id
+WHERE gm.user_id = $1
+ORDER BY g.created_at DESC
+LIMIT $2 OFFSET $3
+`
+
+type ListGroupsByUserPaginatedParams struct {
+	UserID uuid.UUID
+	Limit  int32
+	Offset int32
+}
+
+func (q *Queries) ListGroupsByUserPaginated(ctx context.Context, arg ListGroupsByUserPaginatedParams) ([]Group, error) {
+	rows, err := q.db.QueryContext(ctx, listGroupsByUserPaginated, arg.UserID, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}

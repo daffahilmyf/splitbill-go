@@ -135,14 +135,3 @@ func toScanItemResponses(items []domain.ScanItem) []ScanItemResponse {
 	}
 	return res
 }
-
-func paginateSlice[T any](items []T, params PaginationParams) []T {
-	if params.Offset >= len(items) {
-		return []T{}
-	}
-	end := params.Offset + params.Limit
-	if end > len(items) {
-		end = len(items)
-	}
-	return items[params.Offset:end]
-}

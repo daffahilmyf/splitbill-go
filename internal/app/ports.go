@@ -1,70 +1,71 @@
-﻿package app
+package app
 
 import (
-    "context"
+	"context"
 
-    "github.com/daffahilmyf/split-bill-go/internal/domain"
+	"github.com/daffahilmyf/split-bill-go/internal/domain"
 )
 
 type UserRepository interface {
-    Create(ctx context.Context, user *domain.User) error
-    GetByID(ctx context.Context, id string) (*domain.User, error)
-    GetByEmail(ctx context.Context, email string) (*domain.User, error)
+	Create(ctx context.Context, user *domain.User) error
+	GetByID(ctx context.Context, id string) (*domain.User, error)
+	GetByEmail(ctx context.Context, email string) (*domain.User, error)
 }
 
 type GroupRepository interface {
-    Create(ctx context.Context, group *domain.Group) error
-    GetByID(ctx context.Context, id string) (*domain.Group, error)
-    ListByUser(ctx context.Context, userID string) ([]domain.Group, error)
+	Create(ctx context.Context, group *domain.Group) error
+	GetByID(ctx context.Context, id string) (*domain.Group, error)
+	ListByUser(ctx context.Context, userID string, pagination Pagination) ([]domain.Group, int, error)
 }
 
 type MembershipRepository interface {
-    Add(ctx context.Context, membership *domain.Membership) error
-    ListByGroup(ctx context.Context, groupID string) ([]domain.Membership, error)
+	Add(ctx context.Context, membership *domain.Membership) error
+	ListByGroup(ctx context.Context, groupID string, pagination Pagination) ([]domain.Membership, int, error)
 }
 
 type ExpenseRepository interface {
-    Create(ctx context.Context, expense *domain.Expense) error
-    ListByGroup(ctx context.Context, groupID string) ([]domain.Expense, error)
-    ListSplitsByExpense(ctx context.Context, expenseID string) ([]domain.Split, error)
+	Create(ctx context.Context, expense *domain.Expense) error
+	ListByGroup(ctx context.Context, groupID string, pagination Pagination) ([]domain.Expense, int, error)
+	ListByGroupAll(ctx context.Context, groupID string) ([]domain.Expense, error)
+	ListSplitsByExpense(ctx context.Context, expenseID string) ([]domain.Split, error)
 }
 
 type InviteRepository interface {
-    Create(ctx context.Context, invite *domain.Invite) error
-    GetByID(ctx context.Context, id string) (*domain.Invite, error)
+	Create(ctx context.Context, invite *domain.Invite) error
+	GetByID(ctx context.Context, id string) (*domain.Invite, error)
 }
 
 type ScanRepository interface {
-    Create(ctx context.Context, scan *domain.Scan) error
-    UpdateStatus(ctx context.Context, scanID string, status domain.ScanStatus, reason string) error
-    EnqueueProcessing(ctx context.Context, scanID string) error
-    GetByID(ctx context.Context, scanID string) (*domain.Scan, error)
-    SaveResult(ctx context.Context, result *domain.ScanResult, items []domain.ScanItem) error
-    GetResult(ctx context.Context, scanID string) (*domain.ScanResult, []domain.ScanItem, error)
+	Create(ctx context.Context, scan *domain.Scan) error
+	UpdateStatus(ctx context.Context, scanID string, status domain.ScanStatus, reason string) error
+	EnqueueProcessing(ctx context.Context, scanID string) error
+	GetByID(ctx context.Context, scanID string) (*domain.Scan, error)
+	SaveResult(ctx context.Context, result *domain.ScanResult, items []domain.ScanItem) error
+	GetResult(ctx context.Context, scanID string) (*domain.ScanResult, []domain.ScanItem, error)
 }
 
 type OutboxRepository interface {
-    ListPending(ctx context.Context, limit int) ([]OutboxEvent, error)
-    MarkSent(ctx context.Context, id string) error
+	ListPending(ctx context.Context, limit int) ([]OutboxEvent, error)
+	MarkSent(ctx context.Context, id string) error
 }
 
 type TokenRepository interface {
-    SaveRefreshToken(ctx context.Context, userID, tokenHash string) error
-    RevokeRefreshToken(ctx context.Context, tokenHash string) error
-    IsRefreshTokenValid(ctx context.Context, tokenHash string) (bool, error)
-    GetUserIDByRefreshToken(ctx context.Context, tokenHash string) (string, error)
+	SaveRefreshToken(ctx context.Context, userID, tokenHash string) error
+	RevokeRefreshToken(ctx context.Context, tokenHash string) error
+	IsRefreshTokenValid(ctx context.Context, tokenHash string) (bool, error)
+	GetUserIDByRefreshToken(ctx context.Context, tokenHash string) (string, error)
 }
 
 type ObjectStore interface {
-    PresignPut(ctx context.Context, key string, size int64) (string, error)
-    GetObject(ctx context.Context, key string) ([]byte, error)
+	PresignPut(ctx context.Context, key string, size int64) (string, error)
+	GetObject(ctx context.Context, key string) ([]byte, error)
 }
 
 type Queue interface {
-    Publish(ctx context.Context, subject string, payload []byte) error
+	Publish(ctx context.Context, subject string, payload []byte) error
 }
 
 type Notifier interface {
-    SendInvite(ctx context.Context, invite *domain.Invite) error
-    SendScanReady(ctx context.Context, scanID string) error
+	SendInvite(ctx context.Context, invite *domain.Invite) error
+	SendScanReady(ctx context.Context, scanID string) error
 }

@@ -61,17 +61,17 @@ func (s *GroupService) CreateGroup(ctx context.Context, userID string, input app
 	return group, nil
 }
 
-func (s *GroupService) ListGroups(ctx context.Context, userID string) ([]domain.Group, error) {
+func (s *GroupService) ListGroups(ctx context.Context, userID string, pagination app.Pagination) ([]domain.Group, int, error) {
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "group.list")
 	defer span.End()
 
-	groups, err := s.Groups.ListByUser(ctx, userID)
+	groups, total, err := s.Groups.ListByUser(ctx, userID, pagination)
 	if err != nil {
 		recordSpanError(span, err)
-		return nil, err
+		return nil, 0, err
 	}
 
-	return groups, nil
+	return groups, total, nil
 }
 
 func (s *GroupService) GetGroup(ctx context.Context, userID, groupID string) (*domain.Group, error) {
@@ -105,17 +105,17 @@ func (s *GroupService) AddMember(ctx context.Context, userID string, input app.A
 	return nil
 }
 
-func (s *GroupService) ListMembers(ctx context.Context, userID, groupID string) ([]domain.Membership, error) {
+func (s *GroupService) ListMembers(ctx context.Context, userID, groupID string, pagination app.Pagination) ([]domain.Membership, int, error) {
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "group.list_members")
 	defer span.End()
 
-	members, err := s.Members.ListByGroup(ctx, groupID)
+	members, total, err := s.Members.ListByGroup(ctx, groupID, pagination)
 	if err != nil {
 		recordSpanError(span, err)
-		return nil, err
+		return nil, 0, err
 	}
 
-	return members, nil
+	return members, total, nil
 }
 
 func (s *GroupService) CreateInvite(ctx context.Context, userID string, input app.CreateInviteInput) (*domain.Invite, error) {

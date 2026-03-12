@@ -12,6 +12,19 @@ import (
 	"github.com/google/uuid"
 )
 
+const countExpensesByGroup = `-- name: CountExpensesByGroup :one
+SELECT COUNT(*)
+FROM expenses
+WHERE group_id = $1
+`
+
+func (q *Queries) CountExpensesByGroup(ctx context.Context, groupID uuid.UUID) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countExpensesByGroup, groupID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createExpense = `-- name: CreateExpense :exec
 INSERT INTO expenses (id, group_id, paid_by_user, amount_cents, description, incurred_at)
 VALUES ($1, $2, $3, $4, $5, $6)
@@ -103,6 +116,51 @@ ORDER BY incurred_at DESC
 
 func (q *Queries) ListExpensesByGroup(ctx context.Context, groupID uuid.UUID) ([]Expense, error) {
 	rows, err := q.db.QueryContext(ctx, listExpensesByGroup, groupID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Expense
+	for rows.Next() {
+		var i Expense
+		if err := rows.Scan(
+			&i.ID,
+			&i.GroupID,
+			&i.PaidByUser,
+			&i.AmountCents,
+			&i.Description,
+			&i.IncurredAt,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listExpensesByGroupPaginated = `-- name: ListExpensesByGroupPaginated :many
+SELECT id, group_id, paid_by_user, amount_cents, description, incurred_at, created_at
+FROM expenses
+WHERE group_id = $1
+ORDER BY incurred_at DESC
+LIMIT $2 OFFSET $3
+`
+
+type ListExpensesByGroupPaginatedParams struct {
+	GroupID uuid.UUID
+	Limit   int32
+	Offset  int32
+}
+
+func (q *Queries) ListExpensesByGroupPaginated(ctx context.Context, arg ListExpensesByGroupPaginatedParams) ([]Expense, error) {
+	rows, err := q.db.QueryContext(ctx, listExpensesByGroupPaginated, arg.GroupID, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}

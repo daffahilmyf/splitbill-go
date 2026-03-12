@@ -92,7 +92,7 @@ func (h *GroupHandler) ListGroups(c *gin.Context) {
 		return
 	}
 
-	groups, err := h.uc.ListGroups(c.Request.Context(), userID)
+	groups, total, err := h.uc.ListGroups(c.Request.Context(), userID, app.Pagination{Limit: params.Limit, Offset: params.Offset})
 	if err != nil {
 		writeError(c, err)
 		return
@@ -103,9 +103,7 @@ func (h *GroupHandler) ListGroups(c *gin.Context) {
 		resp = append(resp, toGroupResponse(g))
 	}
 
-	total := len(resp)
-	paged := paginateSlice(resp, params)
-	writeDataWithMeta(c, http.StatusOK, paged, metaWithPagination(c, params, total))
+	writeDataWithMeta(c, http.StatusOK, resp, metaWithPagination(c, params, total))
 }
 
 // GetGroup godoc
@@ -200,7 +198,7 @@ func (h *GroupHandler) ListMembers(c *gin.Context) {
 		return
 	}
 
-	members, err := h.uc.ListMembers(c.Request.Context(), userID, c.Param("id"))
+	members, total, err := h.uc.ListMembers(c.Request.Context(), userID, c.Param("id"), app.Pagination{Limit: params.Limit, Offset: params.Offset})
 	if err != nil {
 		writeError(c, err)
 		return
@@ -211,9 +209,7 @@ func (h *GroupHandler) ListMembers(c *gin.Context) {
 		resp = append(resp, toMembershipResponse(m))
 	}
 
-	total := len(resp)
-	paged := paginateSlice(resp, params)
-	writeDataWithMeta(c, http.StatusOK, paged, metaWithPagination(c, params, total))
+	writeDataWithMeta(c, http.StatusOK, resp, metaWithPagination(c, params, total))
 }
 
 // CreateInvite godoc

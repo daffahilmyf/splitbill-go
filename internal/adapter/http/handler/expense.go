@@ -109,7 +109,7 @@ func (h *ExpenseHandler) ListExpenses(c *gin.Context) {
 		return
 	}
 
-	expenses, err := h.uc.ListExpenses(c.Request.Context(), userID, c.Param("id"))
+	expenses, total, err := h.uc.ListExpenses(c.Request.Context(), userID, c.Param("id"), app.Pagination{Limit: params.Limit, Offset: params.Offset})
 	if err != nil {
 		writeError(c, err)
 		return
@@ -120,9 +120,7 @@ func (h *ExpenseHandler) ListExpenses(c *gin.Context) {
 		resp = append(resp, toExpenseResponse(e))
 	}
 
-	total := len(resp)
-	paged := paginateSlice(resp, params)
-	writeDataWithMeta(c, http.StatusOK, paged, metaWithPagination(c, params, total))
+	writeDataWithMeta(c, http.StatusOK, resp, metaWithPagination(c, params, total))
 }
 
 // GetBalances godoc
@@ -151,7 +149,7 @@ func (h *ExpenseHandler) GetBalances(c *gin.Context) {
 		return
 	}
 
-	balances, err := h.uc.GetBalances(c.Request.Context(), userID, c.Param("id"))
+	balances, total, err := h.uc.GetBalances(c.Request.Context(), userID, c.Param("id"), app.Pagination{Limit: params.Limit, Offset: params.Offset})
 	if err != nil {
 		writeError(c, err)
 		return
@@ -162,7 +160,5 @@ func (h *ExpenseHandler) GetBalances(c *gin.Context) {
 		resp = append(resp, toBalanceResponse(b))
 	}
 
-	total := len(resp)
-	paged := paginateSlice(resp, params)
-	writeDataWithMeta(c, http.StatusOK, paged, metaWithPagination(c, params, total))
+	writeDataWithMeta(c, http.StatusOK, resp, metaWithPagination(c, params, total))
 }
