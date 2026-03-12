@@ -455,7 +455,7 @@ func (r *InviteRepo) MarkAccepted(ctx context.Context, id string, acceptedAt tim
 		return nil, domain.ErrInvalidInput
 	}
 
-	row, err := r.q.MarkInviteAccepted(ctx, sqlc.MarkInviteAcceptedParams{ID: iid, AcceptedAt: acceptedAt})
+	row, err := r.q.MarkInviteAccepted(ctx, sqlc.MarkInviteAcceptedParams{ID: iid, AcceptedAt: sql.NullTime{Time: acceptedAt, Valid: true}})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, domain.ErrNotFound
