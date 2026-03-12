@@ -88,7 +88,7 @@ func NewRouter(srv *Server) *gin.Engine {
 	protected.GET("/scans/:id/items", scanHandler.ListScanItems)
 
 	if srv.Logger == nil {
-		srv.Logger = logging.FromContext(nil)
+		srv.Logger = logging.FromContext(context.TODO())
 	}
 
 	return r
