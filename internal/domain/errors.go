@@ -8,4 +8,5 @@ var (
 	ErrInvalidInput   = errors.New("invalid input")
 	ErrConflict       = errors.New("conflict")
 	ErrInviteAccepted = errors.New("invite already accepted")
+	ErrInviteSelf     = errors.New("invite self forbidden")
 )

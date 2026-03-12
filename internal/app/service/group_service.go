@@ -124,6 +124,15 @@ func (s *GroupService) CreateInvite(ctx context.Context, userID string, input ap
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "group.create_invite")
 	defer span.End()
 
+	user, err := s.Users.GetByID(ctx, userID)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+	if strings.EqualFold(user.Email, input.Email) {
+		return nil, domain.ErrInviteSelf
+	}
+
 	rawToken, err := generateRandomToken()
 	if err != nil {
 		recordSpanError(span, err)
