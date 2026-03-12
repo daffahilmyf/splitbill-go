@@ -1,0 +1,65 @@
+﻿package http
+
+import (
+    "github.com/daffahilmyf/split-bill-go/internal/adapter/http/handler"
+    "github.com/daffahilmyf/split-bill-go/internal/adapter/http/middleware"
+    "github.com/daffahilmyf/split-bill-go/internal/app"
+    "github.com/daffahilmyf/split-bill-go/internal/logging"
+    "github.com/gin-gonic/gin"
+    "go.uber.org/zap"
+)
+
+type Server struct {
+    Auth     app.AuthUsecase
+    Groups   app.GroupUsecase
+    Expense  app.ExpenseUsecase
+    Scans    app.ScanUsecase
+    Logger   *zap.Logger
+    Verifier middleware.TokenVerifier
+}
+
+func NewRouter(srv *Server) *gin.Engine {
+    r := gin.New()
+    r.Use(gin.Recovery())
+    r.Use(middleware.RequestID())
+    r.Use(middleware.Logging(srv.Logger))
+
+    health := handler.NewHealthHandler()
+    r.GET("/health", health.Health)
+    r.GET("/ready", health.Ready)
+
+    v1 := r.Group("/v1")
+
+    authHandler := handler.NewAuthHandler(srv.Auth)
+    v1.POST("/auth/register", authHandler.Register)
+    v1.POST("/auth/login", authHandler.Login)
+    v1.POST("/auth/refresh", authHandler.Refresh)
+    v1.GET("/me", authHandler.Me)
+
+    protected := v1.Group("")
+    protected.Use(middleware.Auth(srv.Verifier))
+
+    groupsHandler := handler.NewGroupHandler(srv.Groups)
+    protected.POST("/groups", groupsHandler.CreateGroup)
+    protected.GET("/groups", groupsHandler.ListGroups)
+    protected.GET("/groups/:id", groupsHandler.GetGroup)
+    protected.POST("/groups/:id/members", groupsHandler.AddMember)
+    protected.GET("/groups/:id/members", groupsHandler.ListMembers)
+    protected.POST("/groups/:id/invites", groupsHandler.CreateInvite)
+
+    expenseHandler := handler.NewExpenseHandler(srv.Expense)
+    protected.POST("/groups/:id/expenses", expenseHandler.CreateExpense)
+    protected.GET("/groups/:id/expenses", expenseHandler.ListExpenses)
+    protected.GET("/groups/:id/balances", expenseHandler.GetBalances)
+
+    scanHandler := handler.NewScanHandler(srv.Scans)
+    protected.POST("/scans", scanHandler.CreateScan)
+    protected.POST("/scans/:id/finalize", scanHandler.FinalizeScan)
+    protected.GET("/scans/:id", scanHandler.GetScan)
+
+    if srv.Logger == nil {
+        srv.Logger = logging.FromContext(nil)
+    }
+
+    return r
+}
