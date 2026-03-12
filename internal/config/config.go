@@ -17,6 +17,7 @@ type Config struct {
     S3       S3Config
     SMTP     SMTPConfig
     OCR      OCRConfig
+    Webhook  WebhookConfig
 }
 
 type ServerConfig struct {
@@ -63,6 +64,10 @@ type OCRConfig struct {
     Language      string
 }
 
+type WebhookConfig struct {
+    Secret string
+}
+
 func Load(path string) (*Config, error) {
     v := viper.New()
     v.SetConfigType("yaml")
@@ -105,4 +110,5 @@ func setDefaults(v *viper.Viper) {
 
     v.SetDefault("smtp.port", 587)
     v.SetDefault("ocr.language", "eng")
+    v.SetDefault("webhook.secret", "")
 }

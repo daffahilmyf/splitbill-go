@@ -3,6 +3,7 @@
 import (
     "bytes"
     "context"
+    "encoding/json"
     "fmt"
     "image"
     "os"
@@ -10,6 +11,7 @@ import (
     "strings"
     "time"
 
+    "github.com/daffahilmyf/split-bill-go/internal/adapter/webhook"
     "github.com/daffahilmyf/split-bill-go/internal/app"
     "github.com/daffahilmyf/split-bill-go/internal/domain"
     "github.com/daffahilmyf/split-bill-go/internal/ocr"
@@ -21,6 +23,7 @@ type ScanWorker struct {
     Store    app.ObjectStore
     Engine   *ocr.Engine
     Currency string
+    Webhook  *webhook.Sender
 }
 
 func (w *ScanWorker) Process(ctx context.Context, scanID string) error {
@@ -92,6 +95,22 @@ func (w *ScanWorker) Process(ctx context.Context, scanID string) error {
 
     if err := w.Repo.UpdateStatus(ctx, scanID, domain.ScanCompleted, ""); err != nil {
         return err
+    }
+
+    if w.Webhook != nil && scan.WebhookURL != "" {
+        payload := map[string]any{
+            "scan_id": scanID,
+            "status":  domain.ScanCompleted,
+            "result":  result,
+            "items":   items,
+        }
+        body, err := json.Marshal(payload)
+        if err != nil {
+            return fmt.Errorf("marshal webhook payload: %w", err)
+        }
+        if err := w.Webhook.Send(ctx, scan.WebhookURL, body); err != nil {
+            return err
+        }
     }
 
     return nil
