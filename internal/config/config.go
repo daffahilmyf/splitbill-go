@@ -20,6 +20,7 @@ type Config struct {
 	OCR       OCRConfig
 	Webhook   WebhookConfig
 	Telemetry TelemetryConfig
+	RateLimit RateLimitConfig
 }
 
 type ServerConfig struct {
@@ -80,6 +81,14 @@ type TelemetryConfig struct {
 	OTLPInsecure    bool    `mapstructure:"otlp_insecure"`
 	MetricsEndpoint string  `mapstructure:"metrics_endpoint"`
 	SamplingRatio   float64 `mapstructure:"sampling_ratio"`
+}
+
+type RateLimitConfig struct {
+	Enabled   bool
+	AuthRPS   float64 `mapstructure:"auth_rps"`
+	AuthBurst int     `mapstructure:"auth_burst"`
+	ScanRPS   float64 `mapstructure:"scan_rps"`
+	ScanBurst int     `mapstructure:"scan_burst"`
 }
 
 func Load(path string) (*Config, error) {
@@ -190,6 +199,11 @@ func bindEnv(v *viper.Viper) {
 		"telemetry.otlp_insecure",
 		"telemetry.metrics_endpoint",
 		"telemetry.sampling_ratio",
+		"rate_limit.enabled",
+		"rate_limit.auth_rps",
+		"rate_limit.auth_burst",
+		"rate_limit.scan_rps",
+		"rate_limit.scan_burst",
 	}
 
 	for _, key := range keys {
@@ -225,4 +239,10 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("telemetry.service_name", "splitbill")
 	v.SetDefault("telemetry.metrics_endpoint", "/metrics")
 	v.SetDefault("telemetry.sampling_ratio", 1.0)
+
+	v.SetDefault("rate_limit.enabled", true)
+	v.SetDefault("rate_limit.auth_rps", 5.0)
+	v.SetDefault("rate_limit.auth_burst", 10)
+	v.SetDefault("rate_limit.scan_rps", 2.0)
+	v.SetDefault("rate_limit.scan_burst", 5)
 }

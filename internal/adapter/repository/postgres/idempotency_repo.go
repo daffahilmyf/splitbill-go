@@ -4,12 +4,12 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/daffahilmyf/split-bill-go/internal/adapter/repository/postgres/sqlc"
 	"github.com/daffahilmyf/split-bill-go/internal/app"
 	"github.com/daffahilmyf/split-bill-go/internal/domain"
-	"github.com/google/uuid"
 )
 
 var zeroUUID = uuid.Nil

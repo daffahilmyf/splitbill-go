@@ -46,6 +46,12 @@
 - `TELEMETRY_OTLPENDPOINT`
 - `TELEMETRY_OTLP_INSECURE` (default: `false`)
 - `TELEMETRY_METRICSENDPOINT` (default: `/metrics`)
+- `TELEMETRY_SAMPLING_RATIO` (default: `1.0`)
+- `RATE_LIMIT_ENABLED` (default: `true`)
+- `RATE_LIMIT_AUTH_RPS` (default: `5`)
+- `RATE_LIMIT_AUTH_BURST` (default: `10`)
+- `RATE_LIMIT_SCAN_RPS` (default: `2`)
+- `RATE_LIMIT_SCAN_BURST` (default: `5`)
 
 ## Tests
 - `go test ./...`
@@ -63,4 +69,3 @@
 - `go run ./cmd/splitbill dlq redrive --limit 100`
 - `go run ./cmd/splitbill dlq redrive --subject scan.ocr.dlq --target scan.ocr`
 - `go run ./cmd/splitbill dlq redrive --dry-run`
-

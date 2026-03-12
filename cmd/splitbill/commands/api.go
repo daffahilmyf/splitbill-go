@@ -9,6 +9,7 @@ import (
 	authadapter "github.com/daffahilmyf/split-bill-go/internal/adapter/auth"
 	grpcadapter "github.com/daffahilmyf/split-bill-go/internal/adapter/grpc"
 	httpadapter "github.com/daffahilmyf/split-bill-go/internal/adapter/http"
+	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/middleware"
 	"github.com/daffahilmyf/split-bill-go/internal/adapter/notify/smtp"
 	"github.com/daffahilmyf/split-bill-go/internal/adapter/repository/postgres"
 	s3store "github.com/daffahilmyf/split-bill-go/internal/adapter/storage/s3"
@@ -89,6 +90,15 @@ var apiCmd = &cobra.Command{
 
 		idempotency := postgres.NewIdempotencyRepo(db)
 
+		var authRateLimit gin.HandlerFunc
+		var scanRateLimit gin.HandlerFunc
+		if cfg.RateLimit.Enabled {
+			authLimiter := middleware.NewRateLimiter(cfg.RateLimit.AuthRPS, cfg.RateLimit.AuthBurst)
+			scanLimiter := middleware.NewRateLimiter(cfg.RateLimit.ScanRPS, cfg.RateLimit.ScanBurst)
+			authRateLimit = authLimiter.Middleware(nil)
+			scanRateLimit = scanLimiter.Middleware(middleware.RateLimitKeyUserOrIP)
+		}
+
 		readyCheck := func(ctx context.Context) error {
 			pingCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 			defer cancel()
@@ -102,14 +112,16 @@ var apiCmd = &cobra.Command{
 		}
 
 		router := httpadapter.NewRouter(&httpadapter.Server{
-			Auth:        authSvc,
-			Groups:      groupSvc,
-			Expense:     expenseSvc,
-			Scans:       scanSvc,
-			Logger:      logger,
-			Verifier:    &authadapter.Verifier{Manager: tokenManager},
-			Idempotency: idempotency,
-			ReadyCheck:  readyCheck,
+			Auth:          authSvc,
+			Groups:        groupSvc,
+			Expense:       expenseSvc,
+			Scans:         scanSvc,
+			Logger:        logger,
+			Verifier:      &authadapter.Verifier{Manager: tokenManager},
+			Idempotency:   idempotency,
+			AuthRateLimit: authRateLimit,
+			ScanRateLimit: scanRateLimit,
+			ReadyCheck:    readyCheck,
 		})
 
 		server := &http.Server{

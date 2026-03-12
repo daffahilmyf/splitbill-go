@@ -18,17 +18,25 @@ import (
 )
 
 type Server struct {
-	Auth        app.AuthUsecase
-	Groups      app.GroupUsecase
-	Expense     app.ExpenseUsecase
-	Scans       app.ScanUsecase
-	Logger      *zap.Logger
-	Verifier    middleware.TokenVerifier
-	Idempotency app.IdempotencyStore
-	ReadyCheck  func(ctx context.Context) error
+	Auth          app.AuthUsecase
+	Groups        app.GroupUsecase
+	Expense       app.ExpenseUsecase
+	Scans         app.ScanUsecase
+	Logger        *zap.Logger
+	Verifier      middleware.TokenVerifier
+	Idempotency   app.IdempotencyStore
+	AuthRateLimit gin.HandlerFunc
+	ScanRateLimit gin.HandlerFunc
+	ReadyCheck    func(ctx context.Context) error
 }
 
 func NewRouter(srv *Server) *gin.Engine {
+	if srv.AuthRateLimit == nil {
+		srv.AuthRateLimit = func(c *gin.Context) { c.Next() }
+	}
+	if srv.ScanRateLimit == nil {
+		srv.ScanRateLimit = func(c *gin.Context) { c.Next() }
+	}
 	r := gin.New()
 	r.Use(gin.Recovery())
 	r.Use(middleware.EnforceJSON())
@@ -50,9 +58,9 @@ func NewRouter(srv *Server) *gin.Engine {
 	v1 := r.Group("/v1")
 
 	authHandler := handler.NewAuthHandler(srv.Auth)
-	v1.POST("/auth/register", middleware.Idempotency(srv.Idempotency), authHandler.Register)
-	v1.POST("/auth/login", authHandler.Login)
-	v1.POST("/auth/refresh", authHandler.Refresh)
+	v1.POST("/auth/register", srv.AuthRateLimit, middleware.Idempotency(srv.Idempotency), authHandler.Register)
+	v1.POST("/auth/login", srv.AuthRateLimit, authHandler.Login)
+	v1.POST("/auth/refresh", srv.AuthRateLimit, authHandler.Refresh)
 
 	protected := v1.Group("")
 	protected.Use(middleware.Auth(srv.Verifier))
@@ -73,7 +81,7 @@ func NewRouter(srv *Server) *gin.Engine {
 	protected.GET("/groups/:id/balances", expenseHandler.GetBalances)
 
 	scanHandler := handler.NewScanHandler(srv.Scans)
-	protected.POST("/scans", middleware.Idempotency(srv.Idempotency), scanHandler.CreateScan)
+	protected.POST("/scans", srv.ScanRateLimit, middleware.Idempotency(srv.Idempotency), scanHandler.CreateScan)
 	protected.POST("/scans/:id/finalize", middleware.Idempotency(srv.Idempotency), scanHandler.FinalizeScan)
 	protected.GET("/scans/:id", scanHandler.GetScan)
 	protected.GET("/scans/:id/items", scanHandler.ListScanItems)
