@@ -1,119 +1,128 @@
-﻿package security
+package security
 
 import (
-    "crypto/rsa"
-    "crypto/sha256"
-    "crypto/x509"
-    "encoding/pem"
-    "fmt"
-    "os"
-    "time"
+	"crypto/rsa"
+	"crypto/sha256"
+	"crypto/x509"
+	"encoding/pem"
+	"fmt"
+	"os"
+	"time"
 
-    "github.com/golang-jwt/jwt/v5"
+	"github.com/golang-jwt/jwt/v5"
 )
 
 type TokenManager struct {
-    privateKey *rsa.PrivateKey
-    publicKey  *rsa.PublicKey
-    issuer     string
-    audience   string
-    accessTTL  time.Duration
+	privateKey *rsa.PrivateKey
+	publicKey  *rsa.PublicKey
+	issuer     string
+	audience   string
+	accessTTL  time.Duration
 }
 
 func NewTokenManager(privateKeyPath, publicKeyPath, issuer, audience string, accessTTL time.Duration) (*TokenManager, error) {
-    priv, err := loadPrivateKey(privateKeyPath)
-    if err != nil {
-        return nil, err
-    }
-    pub, err := loadPublicKey(publicKeyPath)
-    if err != nil {
-        return nil, err
-    }
+	priv, err := loadPrivateKey(privateKeyPath)
+	if err != nil {
+		return nil, err
+	}
+	pub, err := loadPublicKey(publicKeyPath)
+	if err != nil {
+		return nil, err
+	}
 
-    return &TokenManager{
-        privateKey: priv,
-        publicKey:  pub,
-        issuer:     issuer,
-        audience:   audience,
-        accessTTL:  accessTTL,
-    }, nil
+	return &TokenManager{
+		privateKey: priv,
+		publicKey:  pub,
+		issuer:     issuer,
+		audience:   audience,
+		accessTTL:  accessTTL,
+	}, nil
 }
 
 func (m *TokenManager) GenerateAccessToken(userID string) (string, int) {
-    expiresAt := time.Now().Add(m.accessTTL)
-    claims := jwt.RegisteredClaims{
-        Subject:   userID,
-        Issuer:    m.issuer,
-        Audience:  []string{m.audience},
-        ExpiresAt: jwt.NewNumericDate(expiresAt),
-        IssuedAt:  jwt.NewNumericDate(time.Now()),
-    }
+	expiresAt := time.Now().Add(m.accessTTL)
+	claims := jwt.RegisteredClaims{
+		Subject:   userID,
+		Issuer:    m.issuer,
+		Audience:  []string{m.audience},
+		ExpiresAt: jwt.NewNumericDate(expiresAt),
+		IssuedAt:  jwt.NewNumericDate(time.Now()),
+	}
 
-    token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
-    signed, _ := token.SignedString(m.privateKey)
+	token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
+	signed, _ := token.SignedString(m.privateKey)
 
-    return signed, int(m.accessTTL.Seconds())
+	return signed, int(m.accessTTL.Seconds())
 }
 
 func (m *TokenManager) Verify(tokenString string) (string, error) {
-    parser := jwt.NewParser(
-        jwt.WithValidMethods([]string{jwt.SigningMethodRS256.Alg()}),
-        jwt.WithIssuer(m.issuer),
-        jwt.WithAudience(m.audience),
-    )
+	parser := jwt.NewParser(
+		jwt.WithValidMethods([]string{jwt.SigningMethodRS256.Alg()}),
+		jwt.WithIssuer(m.issuer),
+		jwt.WithAudience(m.audience),
+	)
 
-    token, err := parser.ParseWithClaims(tokenString, &jwt.RegisteredClaims{}, func(_ *jwt.Token) (interface{}, error) {
-        return m.publicKey, nil
-    })
-    if err != nil {
-        return "", err
-    }
+	token, err := parser.ParseWithClaims(tokenString, &jwt.RegisteredClaims{}, func(_ *jwt.Token) (interface{}, error) {
+		return m.publicKey, nil
+	})
+	if err != nil {
+		return "", err
+	}
 
-    claims, ok := token.Claims.(*jwt.RegisteredClaims)
-    if !ok || !token.Valid {
-        return "", fmt.Errorf("invalid token")
-    }
+	claims, ok := token.Claims.(*jwt.RegisteredClaims)
+	if !ok || !token.Valid {
+		return "", fmt.Errorf("invalid token")
+	}
 
-    return claims.Subject, nil
+	return claims.Subject, nil
 }
 
 func HashToken(token string) string {
-    sum := sha256.Sum256([]byte(token))
-    return fmt.Sprintf("%x", sum)
+	sum := sha256.Sum256([]byte(token))
+	return fmt.Sprintf("%x", sum)
 }
 
 func loadPrivateKey(path string) (*rsa.PrivateKey, error) {
-    data, err := os.ReadFile(path)
-    if err != nil {
-        return nil, err
-    }
-    block, _ := pem.Decode(data)
-    if block == nil {
-        return nil, fmt.Errorf("invalid private key")
-    }
-    key, err := x509.ParsePKCS1PrivateKey(block.Bytes)
-    if err != nil {
-        return nil, err
-    }
-    return key, nil
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	block, _ := pem.Decode(data)
+	if block == nil {
+		return nil, fmt.Errorf("invalid private key")
+	}
+
+	if key, err := x509.ParsePKCS1PrivateKey(block.Bytes); err == nil {
+		return key, nil
+	}
+
+	keyAny, err := x509.ParsePKCS8PrivateKey(block.Bytes)
+	if err != nil {
+		return nil, err
+	}
+	key, ok := keyAny.(*rsa.PrivateKey)
+	if !ok {
+		return nil, fmt.Errorf("invalid private key type")
+	}
+	return key, nil
 }
 
 func loadPublicKey(path string) (*rsa.PublicKey, error) {
-    data, err := os.ReadFile(path)
-    if err != nil {
-        return nil, err
-    }
-    block, _ := pem.Decode(data)
-    if block == nil {
-        return nil, fmt.Errorf("invalid public key")
-    }
-    pubAny, err := x509.ParsePKIXPublicKey(block.Bytes)
-    if err != nil {
-        return nil, err
-    }
-    pub, ok := pubAny.(*rsa.PublicKey)
-    if !ok {
-        return nil, fmt.Errorf("invalid public key type")
-    }
-    return pub, nil
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	block, _ := pem.Decode(data)
+	if block == nil {
+		return nil, fmt.Errorf("invalid public key")
+	}
+	pubAny, err := x509.ParsePKIXPublicKey(block.Bytes)
+	if err != nil {
+		return nil, err
+	}
+	pub, ok := pubAny.(*rsa.PublicKey)
+	if !ok {
+		return nil, fmt.Errorf("invalid public key type")
+	}
+	return pub, nil
 }
