@@ -1,65 +1,77 @@
-﻿package grpc
+package grpc
 
 import (
-    "context"
-    "strings"
+	"context"
+	"strings"
 
-    splitbillv1 "github.com/daffahilmyf/split-bill-go/internal/adapter/grpc/gen/proto/splitbill/v1"
-    "github.com/daffahilmyf/split-bill-go/internal/app"
-    "google.golang.org/grpc"
-    "google.golang.org/grpc/codes"
-    "google.golang.org/grpc/health"
-    healthpb "google.golang.org/grpc/health/grpc_health_v1"
-    "google.golang.org/grpc/metadata"
-    "google.golang.org/grpc/status"
+	splitbillv1 "github.com/daffahilmyf/split-bill-go/internal/adapter/grpc/gen/proto/splitbill/v1"
+	"github.com/daffahilmyf/split-bill-go/internal/app"
+	"github.com/daffahilmyf/split-bill-go/internal/logging"
+	"go.uber.org/zap"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/health"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
 )
 
 type TokenVerifier interface {
-    Verify(token string) (string, error)
+	Verify(token string) (string, error)
 }
 
-func NewServer(scan app.ScanUsecase, verifier TokenVerifier) (*grpc.Server, *health.Server) {
-    opts := []grpc.ServerOption{}
-    if verifier != nil {
-        opts = append(opts, grpc.UnaryInterceptor(authInterceptor(verifier)))
-    }
+func NewServer(scan app.ScanUsecase, verifier TokenVerifier, logger *zap.Logger) (*grpc.Server, *health.Server) {
+	if logger == nil {
+		logger = zap.NewNop()
+	}
 
-    srv := grpc.NewServer(opts...)
+	interceptors := []grpc.UnaryServerInterceptor{
+		loggingInterceptor(logger),
+	}
+	if verifier != nil {
+		interceptors = append(interceptors, authInterceptor(verifier))
+	}
 
-    splitbillv1.RegisterScanServiceServer(srv, &scanService{uc: scan})
+	opts := []grpc.ServerOption{
+		grpc.ChainUnaryInterceptor(interceptors...),
+	}
 
-    hs := health.NewServer()
-    hs.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
-    healthpb.RegisterHealthServer(srv, hs)
+	srv := grpc.NewServer(opts...)
 
-    return srv, hs
+	splitbillv1.RegisterScanServiceServer(srv, &scanService{uc: scan})
+
+	hs := health.NewServer()
+	hs.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
+	healthpb.RegisterHealthServer(srv, hs)
+
+	return srv, hs
 }
 
 func authInterceptor(verifier TokenVerifier) grpc.UnaryServerInterceptor {
-    return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
-        if strings.HasPrefix(info.FullMethod, "/grpc.health.v1.Health/") {
-            return handler(ctx, req)
-        }
+	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+		if strings.HasPrefix(info.FullMethod, "/grpc.health.v1.Health/") {
+			return handler(ctx, req)
+		}
 
-        md, ok := metadata.FromIncomingContext(ctx)
-        if !ok {
-            return nil, status.Error(codes.Unauthenticated, "missing metadata")
-        }
+		md, ok := metadata.FromIncomingContext(ctx)
+		if !ok {
+			return nil, status.Error(codes.Unauthenticated, "missing metadata")
+		}
 
-        values := md.Get("authorization")
-        if len(values) == 0 {
-            return nil, status.Error(codes.Unauthenticated, "missing authorization")
-        }
+		values := md.Get("authorization")
+		if len(values) == 0 {
+			return nil, status.Error(codes.Unauthenticated, "missing authorization")
+		}
 
-        parts := strings.SplitN(values[0], " ", 2)
-        if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
-            return nil, status.Error(codes.Unauthenticated, "invalid authorization")
-        }
+		parts := strings.SplitN(values[0], " ", 2)
+		if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
+			return nil, status.Error(codes.Unauthenticated, "invalid authorization")
+		}
 
-        if _, err := verifier.Verify(parts[1]); err != nil {
-            return nil, status.Error(codes.Unauthenticated, "unauthorized")
-        }
+		if _, err := verifier.Verify(parts[1]); err != nil {
+			return nil, status.Error(codes.Unauthenticated, "unauthorized")
+		}
 
-        return handler(ctx, req)
-    }
+		return handler(ctx, req)
+	}
 }
