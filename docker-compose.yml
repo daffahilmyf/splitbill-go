@@ -65,6 +65,8 @@ services:
       SPLITBILL_JWT_PUBLIC_KEY_PATH: /app/keys/jwt_public.pem
       SPLITBILL_TELEMETRY_OTLPENDPOINT: jaeger:4317
       SPLITBILL_TELEMETRY_OTLP_INSECURE: "true"
+      SPLITBILL_SMTP_ENABLED: "false"
+      SPLITBILL_SMTP_NOOP_LOGLEVEL: "info"
     ports:
       - "8080:8080"
       - "19090:9090"
