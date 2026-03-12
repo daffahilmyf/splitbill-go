@@ -1,0 +1,14 @@
+﻿.git/
+.agents/
+.github/
+.vscode/
+.idea/
+*.log
+*.tmp
+*.swp
+*.swo
+*.DS_Store
+Thumbs.db
+bin/
+dist/
+coverage.out
