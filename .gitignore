@@ -1,4 +1,4 @@
-﻿# Local tooling
+# Local tooling
 .agents/
 skills-lock.json
 
@@ -30,3 +30,7 @@ Thumbs.db
 # Secrets
 *.pem
 *.key
+
+# Local dev keys
+dev/keys/
+
