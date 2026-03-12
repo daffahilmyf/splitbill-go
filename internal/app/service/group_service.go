@@ -88,6 +88,7 @@ func (s *GroupService) CreateInvite(ctx context.Context, userID string, input ap
         ID:        uuid.NewString(),
         GroupID:   input.GroupID,
         Email:     input.Email,
+        Token:     rawToken,
         TokenHash: security.HashToken(rawToken),
         Status:    domain.InvitePending,
         ExpiresAt: time.Now().Add(s.InviteTTL),

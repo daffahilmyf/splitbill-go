@@ -14,6 +14,7 @@ type Invite struct {
     ID          string
     GroupID     string
     Email       string
+    Token       string
     TokenHash   string
     Status      InviteStatus
     ExpiresAt   time.Time

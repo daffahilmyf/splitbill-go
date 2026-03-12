@@ -10,6 +10,7 @@ import (
 
     authadapter "github.com/daffahilmyf/split-bill-go/internal/adapter/auth"
     httpadapter "github.com/daffahilmyf/split-bill-go/internal/adapter/http"
+    "github.com/daffahilmyf/split-bill-go/internal/adapter/notify/smtp"
     queue "github.com/daffahilmyf/split-bill-go/internal/adapter/queue/nats"
     "github.com/daffahilmyf/split-bill-go/internal/adapter/repository/postgres"
     s3store "github.com/daffahilmyf/split-bill-go/internal/adapter/storage/s3"
@@ -19,7 +20,7 @@ import (
     "github.com/gin-gonic/gin"
     "github.com/nats-io/nats.go"
     "github.com/spf13/cobra"
- )
+)
 
 var apiCmd = &cobra.Command{
     Use:   "api",
@@ -69,8 +70,10 @@ var apiCmd = &cobra.Command{
         expenses := postgres.NewExpenseRepo(db)
         scans := postgres.NewScanRepo(db)
 
+        notifier := smtp.New(cfg.SMTP)
+
         authSvc := service.NewAuthService(users, tokens, tokenManager)
-        groupSvc := service.NewGroupService(groups, members, invites, nil)
+        groupSvc := service.NewGroupService(groups, members, invites, notifier)
         expenseSvc := service.NewExpenseService(expenses)
         scanSvc := service.NewScanService(scans, store, queue.NewPublisher(natsConn), 5*1024*1024)
 
