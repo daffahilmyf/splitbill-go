@@ -1,4 +1,4 @@
-﻿//go:build !cgo
+﻿//go:build !tesseract
 
 package ocr
 
@@ -9,5 +9,5 @@ type Engine struct {
 }
 
 func (e *Engine) ExtractText(_ string) (string, error) {
-    return "", fmt.Errorf("ocr engine requires cgo (tesseract)")
+    return "", fmt.Errorf("ocr engine requires tesseract build tag")
 }
