@@ -75,6 +75,7 @@ func NewRouter(srv *Server) *gin.Engine {
 	protected.POST("/scans", scanHandler.CreateScan)
 	protected.POST("/scans/:id/finalize", scanHandler.FinalizeScan)
 	protected.GET("/scans/:id", scanHandler.GetScan)
+	protected.GET("/scans/:id/items", scanHandler.ListScanItems)
 
 	if srv.Logger == nil {
 		srv.Logger = logging.FromContext(nil)

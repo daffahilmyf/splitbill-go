@@ -42,6 +42,7 @@ type ScanRepository interface {
 	GetByID(ctx context.Context, scanID string) (*domain.Scan, error)
 	SaveResult(ctx context.Context, result *domain.ScanResult, items []domain.ScanItem) error
 	GetResult(ctx context.Context, scanID string) (*domain.ScanResult, []domain.ScanItem, error)
+	ListItems(ctx context.Context, scanID string, pagination Pagination) ([]domain.ScanItem, int, error)
 }
 
 type OutboxRepository interface {

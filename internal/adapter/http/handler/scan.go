@@ -124,3 +124,39 @@ func (h *ScanHandler) GetScan(c *gin.Context) {
 		Items:  toScanItemResponses(items),
 	})
 }
+
+// ListScanItems godoc
+// @Summary List scan items
+// @Tags scans
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "scan id"
+// @Param limit query int false "page size"
+// @Param offset query int false "offset"
+// @Success 200 {object} ScanItemListEnvelope
+// @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 404 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
+// @Router /v1/scans/{id}/items [get]
+func (h *ScanHandler) ListScanItems(c *gin.Context) {
+	userID, ok := middleware.UserID(c)
+	if !ok {
+		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
+		return
+	}
+
+	params, ok := parsePagination(c)
+	if !ok {
+		return
+	}
+
+	items, total, err := h.uc.ListScanItems(c.Request.Context(), userID, c.Param("id"), app.Pagination{Limit: params.Limit, Offset: params.Offset})
+	if err != nil {
+		writeError(c, err)
+		return
+	}
+
+	resp := toScanItemResponses(items)
+	writeDataWithMeta(c, http.StatusOK, resp, metaWithPagination(c, params, total))
+}

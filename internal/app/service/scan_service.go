@@ -120,3 +120,26 @@ func (s *ScanService) GetScan(ctx context.Context, userID, scanID string) (*doma
 
 	return scan, result, items, nil
 }
+
+func (s *ScanService) ListScanItems(ctx context.Context, userID, scanID string, pagination app.Pagination) ([]domain.ScanItem, int, error) {
+	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "scan.items")
+	defer span.End()
+
+	scan, err := s.Repo.GetByID(ctx, scanID)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, 0, err
+	}
+	if scan.UserID != userID {
+		recordSpanError(span, domain.ErrUnauthorized)
+		return nil, 0, domain.ErrUnauthorized
+	}
+
+	items, total, err := s.Repo.ListItems(ctx, scanID, pagination)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, 0, err
+	}
+
+	return items, total, nil
+}

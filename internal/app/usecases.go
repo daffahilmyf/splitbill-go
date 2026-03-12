@@ -98,4 +98,5 @@ type ScanUsecase interface {
 	CreateScan(ctx context.Context, userID string, input CreateScanInput) (*ScanWithUpload, error)
 	FinalizeScan(ctx context.Context, userID, scanID string) error
 	GetScan(ctx context.Context, userID, scanID string) (*domain.Scan, *domain.ScanResult, []domain.ScanItem, error)
+	ListScanItems(ctx context.Context, userID, scanID string, pagination Pagination) ([]domain.ScanItem, int, error)
 }

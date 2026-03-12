@@ -203,3 +203,8 @@ type HealthEnvelope struct {
 	Data HealthResponse `json:"data"`
 	Meta *MetaModel     `json:"meta,omitempty"`
 }
+
+type ScanItemListEnvelope struct {
+	Data []ScanItemResponse `json:"data"`
+	Meta *MetaModel         `json:"meta,omitempty"`
+}
