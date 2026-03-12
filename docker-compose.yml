@@ -51,7 +51,7 @@ services:
       SPLITBILL_S3_USESSL: "false"
     ports:
       - "8080:8080"
-      - "9091:9090"
+      - "19090:9090"
     depends_on:
       postgres:
         condition: service_healthy
