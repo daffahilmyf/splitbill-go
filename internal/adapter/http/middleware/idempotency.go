@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/errcode"
 	"github.com/daffahilmyf/split-bill-go/internal/app"
 	"github.com/gin-gonic/gin"
 )
@@ -55,16 +56,16 @@ func Idempotency(store app.IdempotencyStore) gin.HandlerFunc {
 
 		rec, err := store.Get(c.Request.Context(), key, userID, c.Request.Method, path)
 		if err != nil {
-			writeIdempotencyError(c, http.StatusInternalServerError, "internal", "idempotency store error")
+			writeIdempotencyError(c, http.StatusInternalServerError, errcode.CodeInternal, errcode.MsgInternal)
 			return
 		}
 		if rec != nil {
 			if rec.RequestHash != reqHash {
-				writeIdempotencyError(c, http.StatusConflict, "idempotency_conflict", "idempotency key reuse with different payload")
+				writeIdempotencyError(c, http.StatusConflict, errcode.CodeIdempotencyConflict, errcode.MsgIdempotencyConflict)
 				return
 			}
 			if rec.Status == 0 {
-				writeIdempotencyError(c, http.StatusConflict, "idempotency_in_progress", "request is already in progress")
+				writeIdempotencyError(c, http.StatusConflict, errcode.CodeIdempotencyInProgress, errcode.MsgIdempotencyInProgress)
 				return
 			}
 			if rec.Status > 0 && len(rec.ResponseBody) > 0 {
@@ -87,12 +88,12 @@ func Idempotency(store app.IdempotencyStore) gin.HandlerFunc {
 				ExpiresAt:    time.Now().Add(idempotencyTTL),
 			}
 			if err := store.Insert(c.Request.Context(), &record); err != nil {
-				writeIdempotencyError(c, http.StatusInternalServerError, "internal", "idempotency store error")
+				writeIdempotencyError(c, http.StatusInternalServerError, errcode.CodeInternal, errcode.MsgInternal)
 				return
 			}
 			rec, _ = store.Get(c.Request.Context(), key, userID, c.Request.Method, path)
 			if rec != nil && rec.RequestHash != reqHash {
-				writeIdempotencyError(c, http.StatusConflict, "idempotency_conflict", "idempotency key reuse with different payload")
+				writeIdempotencyError(c, http.StatusConflict, errcode.CodeIdempotencyConflict, errcode.MsgIdempotencyConflict)
 				return
 			}
 			if rec != nil && rec.Status > 0 && len(rec.ResponseBody) > 0 {

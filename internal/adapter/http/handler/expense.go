@@ -3,6 +3,7 @@ package handler
 import (
 	"net/http"
 
+	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/errcode"
 	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/middleware"
 	"github.com/daffahilmyf/split-bill-go/internal/app"
 	"github.com/gin-gonic/gin"
@@ -49,7 +50,7 @@ type CreateSplitRequest struct {
 func (h *ExpenseHandler) CreateExpense(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
 		return
 	}
 
@@ -106,7 +107,7 @@ func (h *ExpenseHandler) CreateExpense(c *gin.Context) {
 func (h *ExpenseHandler) ListExpenses(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
 		return
 	}
 
@@ -151,7 +152,7 @@ func (h *ExpenseHandler) ListExpenses(c *gin.Context) {
 func (h *ExpenseHandler) GetBalances(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
 		return
 	}
 

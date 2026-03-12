@@ -8,7 +8,7 @@
         "rule": "max"
       }
     ],
-    "message": "invalid payload"
+    "message": "invalid input"
   },
   "meta": {
     "request_id": "req_789"

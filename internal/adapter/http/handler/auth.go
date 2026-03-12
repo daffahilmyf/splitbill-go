@@ -3,6 +3,7 @@ package handler
 import (
 	"net/http"
 
+	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/errcode"
 	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/middleware"
 	"github.com/daffahilmyf/split-bill-go/internal/app"
 	"github.com/gin-gonic/gin"
@@ -161,7 +162,7 @@ func (h *AuthHandler) Refresh(c *gin.Context) {
 func (h *AuthHandler) Me(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
 		return
 	}
 

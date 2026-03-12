@@ -5,6 +5,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/errcode"
 	"github.com/gin-gonic/gin"
 	"golang.org/x/time/rate"
 )
@@ -96,7 +97,7 @@ func writeRateLimitError(c *gin.Context) {
 			meta["request_id"] = rid
 		}
 	}
-	payload := gin.H{"error": gin.H{"code": "rate_limited", "message": "too many requests"}}
+	payload := gin.H{"error": gin.H{"code": errcode.CodeRateLimited, "message": errcode.MsgRateLimited}}
 	if len(meta) > 0 {
 		payload["meta"] = meta
 	}

@@ -3,6 +3,7 @@ package handler
 import (
 	"net/http"
 
+	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/errcode"
 	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/middleware"
 	"github.com/daffahilmyf/split-bill-go/internal/app"
 	"github.com/gin-gonic/gin"
@@ -46,7 +47,7 @@ type CreateInviteRequest struct {
 func (h *GroupHandler) CreateGroup(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
 		return
 	}
 
@@ -84,7 +85,7 @@ func (h *GroupHandler) CreateGroup(c *gin.Context) {
 func (h *GroupHandler) ListGroups(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
 		return
 	}
 
@@ -121,7 +122,7 @@ func (h *GroupHandler) ListGroups(c *gin.Context) {
 func (h *GroupHandler) GetGroup(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
 		return
 	}
 
@@ -156,7 +157,7 @@ func (h *GroupHandler) GetGroup(c *gin.Context) {
 func (h *GroupHandler) AddMember(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
 		return
 	}
 
@@ -200,7 +201,7 @@ func (h *GroupHandler) AddMember(c *gin.Context) {
 func (h *GroupHandler) ListMembers(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
 		return
 	}
 
@@ -246,7 +247,7 @@ func (h *GroupHandler) ListMembers(c *gin.Context) {
 func (h *GroupHandler) CreateInvite(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
 		return
 	}
 

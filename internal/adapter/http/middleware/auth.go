@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/errcode"
 	"github.com/gin-gonic/gin"
 )
 
@@ -29,25 +30,25 @@ func Auth(verifier TokenVerifier) gin.HandlerFunc {
 		}
 
 		if verifier == nil {
-			writeErr(http.StatusInternalServerError, "internal", "auth verifier not configured")
+			writeErr(http.StatusInternalServerError, errcode.CodeInternal, errcode.MsgInternal)
 			return
 		}
 
 		authHeader := c.GetHeader("Authorization")
 		if authHeader == "" {
-			writeErr(http.StatusUnauthorized, "unauthorized", "missing authorization")
+			writeErr(http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized)
 			return
 		}
 
 		parts := strings.SplitN(authHeader, " ", 2)
 		if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
-			writeErr(http.StatusUnauthorized, "unauthorized", "invalid authorization")
+			writeErr(http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized)
 			return
 		}
 
 		userID, err := verifier.Verify(parts[1])
 		if err != nil {
-			writeErr(http.StatusUnauthorized, "unauthorized", "unauthorized")
+			writeErr(http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized)
 			return
 		}
 

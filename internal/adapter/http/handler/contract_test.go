@@ -12,6 +12,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
+
+	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/errcode"
 )
 
 var update = flag.Bool("update", false, "update golden files")
@@ -40,7 +42,7 @@ func TestWriteErrorContract(t *testing.T) {
 	c.Set("request_id", "req_456")
 
 	detail := []ValidationErrorDetail{{Field: "limit", Rule: "max", Param: "200"}}
-	writeErrorResponse(c, http.StatusBadRequest, "invalid_input", "invalid payload", detail)
+	writeErrorResponse(c, http.StatusBadRequest, errcode.CodeInvalidInput, errcode.MsgInvalidInput, detail)
 
 	assertStatus(t, w, http.StatusBadRequest)
 	assertGoldenJSON(t, "write_error", w.Body.Bytes())
@@ -102,8 +104,8 @@ func TestWriteValidationError(t *testing.T) {
 	assertStatus(t, w, http.StatusBadRequest)
 	var got ErrorEnvelope
 	decodeJSON(t, w.Body.Bytes(), &got)
-	if got.Error.Code != "invalid_input" {
-		t.Fatalf("error code = %q; want %q", got.Error.Code, "invalid_input")
+	if got.Error.Code != errcode.CodeInvalidInput {
+		t.Fatalf("error code = %q; want %q", got.Error.Code, errcode.CodeInvalidInput)
 	}
 	details, ok := got.Error.Details.([]interface{})
 	if !ok || len(details) != 1 {
@@ -154,7 +156,7 @@ func assertGoldenJSON(t *testing.T, name string, input []byte) {
 	goldenPath := filepath.Join("testdata", name+".golden.json")
 
 	if *update {
-		if err := os.WriteFile(goldenPath, normalized, 0644); err != nil {
+		if err := os.WriteFile(goldenPath, normalized, 0o644); err != nil {
 			t.Fatalf("write golden file: %v", err)
 		}
 		return

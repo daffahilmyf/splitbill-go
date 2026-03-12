@@ -3,10 +3,12 @@ package handler
 import (
 	"net/http"
 
-	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/middleware"
-	"github.com/daffahilmyf/split-bill-go/internal/app"
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
+
+	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/errcode"
+	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/middleware"
+	"github.com/daffahilmyf/split-bill-go/internal/app"
 )
 
 type ScanHandler struct {
@@ -40,7 +42,7 @@ type CreateScanRequest struct {
 func (h *ScanHandler) CreateScan(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
 		return
 	}
 
@@ -84,7 +86,7 @@ func (h *ScanHandler) CreateScan(c *gin.Context) {
 func (h *ScanHandler) FinalizeScan(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
 		return
 	}
 
@@ -115,7 +117,7 @@ func (h *ScanHandler) FinalizeScan(c *gin.Context) {
 func (h *ScanHandler) GetScan(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
 		return
 	}
 
@@ -154,7 +156,7 @@ func (h *ScanHandler) GetScan(c *gin.Context) {
 func (h *ScanHandler) ListScanItems(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
 		return
 	}
 

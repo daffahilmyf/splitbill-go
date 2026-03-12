@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/errcode"
 	"github.com/daffahilmyf/split-bill-go/internal/domain"
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
@@ -71,7 +72,7 @@ func writeErrorResponse(c *gin.Context, status int, code, message string, detail
 
 func writeFieldError(c *gin.Context, field, rule, param string) {
 	detail := ValidationErrorDetail{Field: field, Rule: rule, Param: param}
-	writeErrorResponse(c, http.StatusBadRequest, "invalid_input", "invalid payload", []ValidationErrorDetail{detail})
+	writeErrorResponse(c, http.StatusBadRequest, errcode.CodeInvalidInput, errcode.MsgInvalidInput, []ValidationErrorDetail{detail})
 }
 
 func validateUUIDParam(c *gin.Context, field, value string) bool {
@@ -89,15 +90,15 @@ func parsePagination(c *gin.Context) (PaginationParams, bool) {
 	if v := c.Query("limit"); v != "" {
 		n, err := strconv.Atoi(v)
 		if err != nil {
-			writeErrorResponse(c, http.StatusBadRequest, "invalid_input", "invalid payload", []ValidationErrorDetail{{Field: "limit", Rule: "int"}})
+			writeErrorResponse(c, http.StatusBadRequest, errcode.CodeInvalidInput, errcode.MsgInvalidInput, []ValidationErrorDetail{{Field: "limit", Rule: "int"}})
 			return PaginationParams{}, false
 		}
 		if n < 1 {
-			writeErrorResponse(c, http.StatusBadRequest, "invalid_input", "invalid payload", []ValidationErrorDetail{{Field: "limit", Rule: "min", Param: "1"}})
+			writeErrorResponse(c, http.StatusBadRequest, errcode.CodeInvalidInput, errcode.MsgInvalidInput, []ValidationErrorDetail{{Field: "limit", Rule: "min", Param: "1"}})
 			return PaginationParams{}, false
 		}
 		if n > maxLimit {
-			writeErrorResponse(c, http.StatusBadRequest, "invalid_input", "invalid payload", []ValidationErrorDetail{{Field: "limit", Rule: "max", Param: strconv.Itoa(maxLimit)}})
+			writeErrorResponse(c, http.StatusBadRequest, errcode.CodeInvalidInput, errcode.MsgInvalidInput, []ValidationErrorDetail{{Field: "limit", Rule: "max", Param: strconv.Itoa(maxLimit)}})
 			return PaginationParams{}, false
 		}
 		limit = n
@@ -106,11 +107,11 @@ func parsePagination(c *gin.Context) (PaginationParams, bool) {
 	if v := c.Query("offset"); v != "" {
 		n, err := strconv.Atoi(v)
 		if err != nil {
-			writeErrorResponse(c, http.StatusBadRequest, "invalid_input", "invalid payload", []ValidationErrorDetail{{Field: "offset", Rule: "int"}})
+			writeErrorResponse(c, http.StatusBadRequest, errcode.CodeInvalidInput, errcode.MsgInvalidInput, []ValidationErrorDetail{{Field: "offset", Rule: "int"}})
 			return PaginationParams{}, false
 		}
 		if n < 0 {
-			writeErrorResponse(c, http.StatusBadRequest, "invalid_input", "invalid payload", []ValidationErrorDetail{{Field: "offset", Rule: "min", Param: "0"}})
+			writeErrorResponse(c, http.StatusBadRequest, errcode.CodeInvalidInput, errcode.MsgInvalidInput, []ValidationErrorDetail{{Field: "offset", Rule: "min", Param: "0"}})
 			return PaginationParams{}, false
 		}
 		offset = n
@@ -144,7 +145,7 @@ func metaWithRequestID(c *gin.Context, meta *Meta) *Meta {
 func writeValidationError(c *gin.Context, err error) {
 	verrs, ok := err.(validator.ValidationErrors)
 	if !ok {
-		writeErrorResponse(c, http.StatusBadRequest, "invalid_input", "invalid payload", nil)
+		writeErrorResponse(c, http.StatusBadRequest, errcode.CodeInvalidInput, errcode.MsgInvalidInput, nil)
 		return
 	}
 
@@ -157,24 +158,24 @@ func writeValidationError(c *gin.Context, err error) {
 		})
 	}
 
-	writeErrorResponse(c, http.StatusBadRequest, "invalid_input", "invalid payload", details)
+	writeErrorResponse(c, http.StatusBadRequest, errcode.CodeInvalidInput, errcode.MsgInvalidInput, details)
 }
 
 func writeBindError(c *gin.Context) {
-	writeErrorResponse(c, http.StatusBadRequest, "invalid_json", "invalid JSON payload", nil)
+	writeErrorResponse(c, http.StatusBadRequest, errcode.CodeInvalidJSON, errcode.MsgInvalidJSON, nil)
 }
 
 func writeError(c *gin.Context, err error) {
 	switch err {
 	case domain.ErrNotFound:
-		writeErrorResponse(c, http.StatusNotFound, "not_found", err.Error(), nil)
+		writeErrorResponse(c, http.StatusNotFound, errcode.CodeNotFound, errcode.MsgNotFound, nil)
 	case domain.ErrUnauthorized:
-		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", err.Error(), nil)
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
 	case domain.ErrInvalidInput:
-		writeErrorResponse(c, http.StatusBadRequest, "invalid_input", err.Error(), nil)
+		writeErrorResponse(c, http.StatusBadRequest, errcode.CodeInvalidInput, errcode.MsgInvalidInput, nil)
 	case domain.ErrConflict:
-		writeErrorResponse(c, http.StatusConflict, "conflict", err.Error(), nil)
+		writeErrorResponse(c, http.StatusConflict, errcode.CodeConflict, errcode.MsgConflict, nil)
 	default:
-		writeErrorResponse(c, http.StatusInternalServerError, "internal", "internal error", nil)
+		writeErrorResponse(c, http.StatusInternalServerError, errcode.CodeInternal, errcode.MsgInternal, nil)
 	}
 }

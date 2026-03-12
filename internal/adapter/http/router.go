@@ -3,18 +3,19 @@ package http
 import (
 	"context"
 
-	_ "github.com/daffahilmyf/split-bill-go/docs"
-	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/handler"
-	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/middleware"
-	"github.com/daffahilmyf/split-bill-go/internal/app"
-	"github.com/daffahilmyf/split-bill-go/internal/logging"
-	"github.com/daffahilmyf/split-bill-go/internal/observability"
 	"github.com/gin-gonic/gin"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
 	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
 	"go.uber.org/zap"
+
+	_ "github.com/daffahilmyf/split-bill-go/docs"
+	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/handler"
+	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/middleware"
+	"github.com/daffahilmyf/split-bill-go/internal/app"
+	"github.com/daffahilmyf/split-bill-go/internal/logging"
+	"github.com/daffahilmyf/split-bill-go/internal/observability"
 )
 
 type Server struct {
