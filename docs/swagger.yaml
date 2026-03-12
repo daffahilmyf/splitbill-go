@@ -19,6 +19,9 @@ definitions:
       refresh_token:
         example: refresh_token
         type: string
+      token_type:
+        example: Bearer
+        type: string
     type: object
   handler.BalanceModel:
     properties:
@@ -966,6 +969,7 @@ paths:
       - scans
 securityDefinitions:
   BearerAuth:
+    description: Enter the token with the `Bearer` prefix, e.g. `Bearer <token>`
     in: header
     name: Authorization
     type: apiKey

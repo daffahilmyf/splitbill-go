@@ -36,6 +36,7 @@ type RefreshRequest struct {
 type AuthResponse struct {
 	AccessToken  string `json:"access_token" example:"access_token"`
 	RefreshToken string `json:"refresh_token" example:"refresh_token"`
+	TokenType    string `json:"token_type" example:"Bearer"`
 	ExpiresInSec int    `json:"expires_in_sec" example:"900"`
 }
 
@@ -81,6 +82,7 @@ func (h *AuthHandler) Register(c *gin.Context) {
 	c.JSON(http.StatusCreated, AuthResponse{
 		AccessToken:  tokens.AccessToken,
 		RefreshToken: tokens.RefreshToken,
+		TokenType:    "Bearer",
 		ExpiresInSec: tokens.ExpiresInSec,
 	})
 }
@@ -117,6 +119,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	c.JSON(http.StatusOK, AuthResponse{
 		AccessToken:  tokens.AccessToken,
 		RefreshToken: tokens.RefreshToken,
+		TokenType:    "Bearer",
 		ExpiresInSec: tokens.ExpiresInSec,
 	})
 }
@@ -153,6 +156,7 @@ func (h *AuthHandler) Refresh(c *gin.Context) {
 	c.JSON(http.StatusOK, AuthResponse{
 		AccessToken:  tokens.AccessToken,
 		RefreshToken: tokens.RefreshToken,
+		TokenType:    "Bearer",
 		ExpiresInSec: tokens.ExpiresInSec,
 	})
 }

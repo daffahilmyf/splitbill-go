@@ -934,6 +934,10 @@ const docTemplate = `{
                 "refresh_token": {
                     "type": "string",
                     "example": "refresh_token"
+                },
+                "token_type": {
+                    "type": "string",
+                    "example": "Bearer"
                 }
             }
         },
@@ -1470,6 +1474,7 @@ const docTemplate = `{
     },
     "securityDefinitions": {
         "BearerAuth": {
+            "description": "Enter the token with the ` + "`" + `Bearer` + "`" + ` prefix, e.g. ` + "`" + `Bearer \u003ctoken\u003e` + "`" + `",
             "type": "apiKey",
             "name": "Authorization",
             "in": "header"
