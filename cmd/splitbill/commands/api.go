@@ -56,13 +56,11 @@ var apiCmd = &cobra.Command{
         if err != nil {
             return err
         }
-        defer db.Close()
 
         natsConn, err := nats.Connect(cfg.NATS.URL)
         if err != nil {
             return err
         }
-        defer natsConn.Close()
 
         store, err := s3store.New(cfg.S3)
         if err != nil {
@@ -132,14 +130,20 @@ var apiCmd = &cobra.Command{
             _ = grpcServer.Serve(grpcListener)
         }()
 
+        manager := ops.NewManager(30 * time.Second)
+        manager.Register(ops.CloseFunc(db.Close))
+        manager.Register(ops.CloseFunc(natsConn.Drain))
+        manager.Register(ops.CancelFunc(func() { healthServer.SetServingStatus("", grpc_health_v1.HealthCheckResponse_NOT_SERVING) }))
+        manager.Register(ops.ShutdownGRPC(grpcServer, 10*time.Second))
+        manager.Register(ops.CancelFunc(func() { _ = grpcListener.Close() }))
+        manager.Register(ops.ShutdownHTTP(server))
+
         signalCtx, stop := ops.SignalContext()
         defer stop()
         <-signalCtx.Done()
 
-        healthServer.SetServingStatus("", grpc_health_v1.HealthCheckResponse_NOT_SERVING)
-        ops.ShutdownGRPC(context.Background(), grpcServer, 10*time.Second)
-        _ = grpcListener.Close()
+        manager.Run(context.Background())
 
-        return ops.ShutdownHTTP(context.Background(), server, 30*time.Second)
+        return nil
     },
 }

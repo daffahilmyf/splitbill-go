@@ -54,13 +54,11 @@ var workerCmd = &cobra.Command{
         if err != nil {
             return err
         }
-        defer db.Close()
 
         natsConn, err := nats.Connect(cfg.NATS.URL)
         if err != nil {
             return err
         }
-        defer natsConn.Close()
 
         js, err := natsConn.JetStream()
         if err != nil {
@@ -154,11 +152,16 @@ var workerCmd = &cobra.Command{
             }
         }()
 
+        manager := ops.NewManager(30 * time.Second)
+        manager.Register(ops.CancelFunc(relayCancel))
+        manager.Register(ops.CloseFunc(db.Close))
+        manager.Register(ops.CloseFunc(natsConn.Drain))
+
         signalCtx, stop := ops.SignalContext()
         defer stop()
         <-signalCtx.Done()
 
-        relayCancel()
+        manager.Run(context.Background())
 
         return nil
     },
