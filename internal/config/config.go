@@ -59,6 +59,7 @@ type S3Config struct {
 }
 
 type SMTPConfig struct {
+	Enabled  bool
 	Host     string
 	Port     int
 	Username string
@@ -186,6 +187,7 @@ func bindEnv(v *viper.Viper) {
 		"s3.accesskey",
 		"s3.secretkey",
 		"s3.usessl",
+		"smtp.enabled",
 		"smtp.host",
 		"smtp.port",
 		"smtp.username",
@@ -232,6 +234,7 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("s3.region", "us-east-1")
 	v.SetDefault("s3.usessl", false)
 
+	v.SetDefault("smtp.enabled", false)
 	v.SetDefault("smtp.port", 587)
 	v.SetDefault("ocr.language", "eng")
 	v.SetDefault("webhook.secret", "")

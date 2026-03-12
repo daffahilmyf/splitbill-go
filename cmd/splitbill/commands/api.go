@@ -10,9 +10,11 @@ import (
 	grpcadapter "github.com/daffahilmyf/split-bill-go/internal/adapter/grpc"
 	httpadapter "github.com/daffahilmyf/split-bill-go/internal/adapter/http"
 	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/middleware"
+	"github.com/daffahilmyf/split-bill-go/internal/adapter/notify/noop"
 	"github.com/daffahilmyf/split-bill-go/internal/adapter/notify/smtp"
 	"github.com/daffahilmyf/split-bill-go/internal/adapter/repository/postgres"
 	s3store "github.com/daffahilmyf/split-bill-go/internal/adapter/storage/s3"
+	"github.com/daffahilmyf/split-bill-go/internal/app"
 	"github.com/daffahilmyf/split-bill-go/internal/app/service"
 	"github.com/daffahilmyf/split-bill-go/internal/logging"
 	"github.com/daffahilmyf/split-bill-go/internal/observability"
@@ -81,8 +83,12 @@ var apiCmd = &cobra.Command{
 		expenses := postgres.NewExpenseRepo(db)
 		scans := postgres.NewScanRepo(db)
 
-		notifier := smtp.New(cfg.SMTP)
-
+		var notifier app.Notifier
+		if cfg.SMTP.Enabled {
+			notifier = smtp.New(cfg.SMTP)
+		} else {
+			notifier = noop.New(logger)
+		}
 		authSvc := service.NewAuthService(users, tokens, tokenManager)
 		groupSvc := service.NewGroupService(groups, members, invites, notifier)
 		expenseSvc := service.NewExpenseService(expenses)
