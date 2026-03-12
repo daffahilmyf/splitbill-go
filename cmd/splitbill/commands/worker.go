@@ -19,10 +19,12 @@ import (
     "github.com/daffahilmyf/split-bill-go/internal/worker"
     "github.com/nats-io/nats.go"
     "github.com/spf13/cobra"
+    "go.uber.org/zap"
 )
 
 type scanEvent struct {
-    ScanID string `json:"scan_id"`
+    ScanID  string `json:"scan_id"`
+    Attempt int    `json:"attempt"`
 }
 
 var workerCmd = &cobra.Command{
@@ -89,9 +91,29 @@ var workerCmd = &cobra.Command{
         sub, err := natsConn.Subscribe("scan.ocr", func(msg *nats.Msg) {
             var evt scanEvent
             if err := json.Unmarshal(msg.Data, &evt); err != nil {
+                logger.Warn("invalid scan event", zap.Error(err))
                 return
             }
-            _ = scanWorker.Process(context.Background(), evt.ScanID)
+
+            if evt.ScanID == "" {
+                return
+            }
+
+            if err := scanWorker.Process(context.Background(), evt.ScanID); err != nil {
+                if evt.Attempt < 3 {
+                    next := scanEvent{ScanID: evt.ScanID, Attempt: evt.Attempt + 1}
+                    backoff := time.Duration(evt.Attempt+1) * 2 * time.Second
+                    if backoff > 30*time.Second {
+                        backoff = 30 * time.Second
+                    }
+                    payload, _ := json.Marshal(next)
+                    time.AfterFunc(backoff, func() {
+                        _ = natsConn.Publish("scan.ocr", payload)
+                    })
+                }
+                logger.Warn("scan processing failed", zap.String("scan_id", evt.ScanID), zap.Int("attempt", evt.Attempt), zap.Error(err))
+                return
+            }
         })
         if err != nil {
             relayCancel()

@@ -1,6 +1,8 @@
 ﻿package http
 
 import (
+    "context"
+
     "github.com/daffahilmyf/split-bill-go/internal/adapter/http/handler"
     "github.com/daffahilmyf/split-bill-go/internal/adapter/http/middleware"
     "github.com/daffahilmyf/split-bill-go/internal/app"
@@ -13,12 +15,13 @@ import (
 )
 
 type Server struct {
-    Auth     app.AuthUsecase
-    Groups   app.GroupUsecase
-    Expense  app.ExpenseUsecase
-    Scans    app.ScanUsecase
-    Logger   *zap.Logger
-    Verifier middleware.TokenVerifier
+    Auth      app.AuthUsecase
+    Groups    app.GroupUsecase
+    Expense   app.ExpenseUsecase
+    Scans     app.ScanUsecase
+    Logger    *zap.Logger
+    Verifier  middleware.TokenVerifier
+    ReadyCheck func(ctx context.Context) error
 }
 
 func NewRouter(srv *Server) *gin.Engine {
@@ -32,7 +35,7 @@ func NewRouter(srv *Server) *gin.Engine {
     observability.RegisterMetrics()
     r.GET("/metrics", gin.WrapH(promhttp.Handler()))
 
-    health := handler.NewHealthHandler()
+    health := handler.NewHealthHandler(srv.ReadyCheck)
     r.GET("/health", health.Health)
     r.GET("/ready", health.Ready)
 

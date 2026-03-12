@@ -41,19 +41,23 @@ Build a production-grade Go backend focused on groups/expenses/balances with RES
    2. Required fields: `service`, `env`, `request_id`, `trace_id`, `span_id`.
    3. PII redaction and boundary-layer error logging.
 
-8. **REST API (Gin)**
+8. **Observability**
+   1. Prometheus metrics for HTTP requests and latencies.
+   2. OpenTelemetry tracing for HTTP and outbox operations.
+
+9. **REST API (Gin)**
    1. `/v1` endpoints for auth, groups, expenses, balances, scans.
    2. Middleware: request ID, logging, auth, validation, recovery.
 
-9. **Internal gRPC**
-   1. Protos in `proto/splitbill/v1/*`, generated to `gen/`.
-   2. Deadlines enforced; map errors to `codes.*`.
+10. **Internal gRPC**
+    1. Protos in `proto/splitbill/v1/*`, generated to `internal/adapter/grpc/gen`.
+    2. Health service enabled; status updated on shutdown.
 
-10. **Data Layer**
+11. **Data Layer**
     1. Postgres schema: users, groups, members, expenses, splits, invites, scans, scan_results, scan_items, refresh_tokens, outbox.
     2. Goose migrations; sqlc repositories; money in `BIGINT` cents.
 
-11. **OCR Scan Feature**
+12. **OCR Scan Feature**
     1. Presigned S3 uploads, async NATS jobs, Tesseract OCR.
     2. Results via polling + webhook; 30-day retention.
 

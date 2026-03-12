@@ -8,13 +8,14 @@ import (
     healthpb "google.golang.org/grpc/health/grpc_health_v1"
 )
 
-func NewServer(scan app.ScanUsecase) *grpc.Server {
+func NewServer(scan app.ScanUsecase) (*grpc.Server, *health.Server) {
     srv := grpc.NewServer()
 
     splitbillv1.RegisterScanServiceServer(srv, &scanService{uc: scan})
 
     hs := health.NewServer()
+    hs.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
     healthpb.RegisterHealthServer(srv, hs)
 
-    return srv
+    return srv, hs
 }

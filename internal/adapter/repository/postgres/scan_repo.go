@@ -10,6 +10,8 @@ import (
     "github.com/daffahilmyf/split-bill-go/internal/adapter/repository/postgres/sqlc"
     "github.com/daffahilmyf/split-bill-go/internal/domain"
     "github.com/google/uuid"
+    "go.opentelemetry.io/otel"
+    "go.opentelemetry.io/otel/attribute"
 )
 
 type ScanRepo struct {
@@ -55,13 +57,20 @@ func (r *ScanRepo) UpdateStatus(ctx context.Context, scanID string, status domai
 }
 
 func (r *ScanRepo) EnqueueProcessing(ctx context.Context, scanID string) error {
+    tracer := otel.Tracer("splitbill/db")
+    ctx, span := tracer.Start(ctx, "scan.enqueue")
+    span.SetAttributes(attribute.String("scan.id", scanID))
+    defer span.End()
+
     id, err := parseUUID(scanID)
     if err != nil {
+        span.RecordError(err)
         return err
     }
 
     tx, err := r.db.BeginTx(ctx, nil)
     if err != nil {
+        span.RecordError(err)
         return err
     }
     defer func() {
@@ -75,11 +84,13 @@ func (r *ScanRepo) EnqueueProcessing(ctx context.Context, scanID string) error {
         Status:      string(domain.ScanProcessing),
         ErrorReason: nullString(""),
     }); err != nil {
+        span.RecordError(err)
         return err
     }
 
     payload, err := json.Marshal(map[string]string{"scan_id": scanID})
     if err != nil {
+        span.RecordError(err)
         return err
     }
 
@@ -89,6 +100,7 @@ func (r *ScanRepo) EnqueueProcessing(ctx context.Context, scanID string) error {
         Payload:   payload,
         Status:    "pending",
     }); err != nil {
+        span.RecordError(err)
         return err
     }
 

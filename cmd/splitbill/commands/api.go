@@ -22,6 +22,7 @@ import (
     "github.com/gin-gonic/gin"
     "github.com/nats-io/nats.go"
     "github.com/spf13/cobra"
+    "google.golang.org/grpc/health/grpc_health_v1"
 )
 
 var apiCmd = &cobra.Command{
@@ -90,13 +91,26 @@ var apiCmd = &cobra.Command{
         expenseSvc := service.NewExpenseService(expenses)
         scanSvc := service.NewScanService(scans, store, nil, 5*1024*1024)
 
+        readyCheck := func(ctx context.Context) error {
+            pingCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+            defer cancel()
+            if err := db.PingContext(pingCtx); err != nil {
+                return err
+            }
+            if !natsConn.IsConnected() {
+                return context.DeadlineExceeded
+            }
+            return nil
+        }
+
         router := httpadapter.NewRouter(&httpadapter.Server{
-            Auth:     authSvc,
-            Groups:   groupSvc,
-            Expense:  expenseSvc,
-            Scans:    scanSvc,
-            Logger:   logger,
-            Verifier: &authadapter.Verifier{Manager: tokenManager},
+            Auth:       authSvc,
+            Groups:     groupSvc,
+            Expense:    expenseSvc,
+            Scans:      scanSvc,
+            Logger:     logger,
+            Verifier:   &authadapter.Verifier{Manager: tokenManager},
+            ReadyCheck: readyCheck,
         })
 
         server := &http.Server{
@@ -107,7 +121,7 @@ var apiCmd = &cobra.Command{
             IdleTimeout:  60 * time.Second,
         }
 
-        grpcServer := grpcadapter.NewServer(scanSvc)
+        grpcServer, healthServer := grpcadapter.NewServer(scanSvc)
         grpcListener, err := net.Listen("tcp", cfg.Server.GRPCAddr)
         if err != nil {
             return err
@@ -127,6 +141,7 @@ var apiCmd = &cobra.Command{
         shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 30*time.Second)
         defer shutdownCancel()
 
+        healthServer.SetServingStatus("", grpc_health_v1.HealthCheckResponse_NOT_SERVING)
         grpcServer.GracefulStop()
         _ = grpcListener.Close()
 
