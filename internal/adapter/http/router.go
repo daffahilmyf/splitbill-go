@@ -1,77 +1,79 @@
-﻿package http
+package http
 
 import (
-    "context"
+	"context"
 
-    "github.com/daffahilmyf/split-bill-go/internal/adapter/http/handler"
-    "github.com/daffahilmyf/split-bill-go/internal/adapter/http/middleware"
-    "github.com/daffahilmyf/split-bill-go/internal/app"
-    "github.com/daffahilmyf/split-bill-go/internal/logging"
-    "github.com/daffahilmyf/split-bill-go/internal/observability"
-    "github.com/gin-gonic/gin"
-    "github.com/prometheus/client_golang/prometheus/promhttp"
-    "go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
-    "go.uber.org/zap"
+	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/handler"
+	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/middleware"
+	"github.com/daffahilmyf/split-bill-go/internal/app"
+	"github.com/daffahilmyf/split-bill-go/internal/logging"
+	"github.com/daffahilmyf/split-bill-go/internal/observability"
+	"github.com/gin-gonic/gin"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
+	"go.uber.org/zap"
 )
 
 type Server struct {
-    Auth      app.AuthUsecase
-    Groups    app.GroupUsecase
-    Expense   app.ExpenseUsecase
-    Scans     app.ScanUsecase
-    Logger    *zap.Logger
-    Verifier  middleware.TokenVerifier
-    ReadyCheck func(ctx context.Context) error
+	Auth       app.AuthUsecase
+	Groups     app.GroupUsecase
+	Expense    app.ExpenseUsecase
+	Scans      app.ScanUsecase
+	Logger     *zap.Logger
+	Verifier   middleware.TokenVerifier
+	ReadyCheck func(ctx context.Context) error
 }
 
 func NewRouter(srv *Server) *gin.Engine {
-    r := gin.New()
-    r.Use(gin.Recovery())
-    r.Use(otelgin.Middleware("splitbill-api"))
-    r.Use(middleware.RequestID())
-    r.Use(middleware.Logging(srv.Logger))
-    r.Use(middleware.Metrics())
+	r := gin.New()
+	r.Use(gin.Recovery())
+	r.Use(otelgin.Middleware("splitbill-api"))
+	r.Use(middleware.RequestID())
+	r.Use(middleware.Logging(srv.Logger))
+	r.Use(middleware.Metrics())
 
-    observability.RegisterMetrics()
-    r.GET("/metrics", gin.WrapH(promhttp.Handler()))
+	observability.RegisterMetrics()
+	r.GET("/metrics", gin.WrapH(promhttp.Handler()))
 
-    health := handler.NewHealthHandler(srv.ReadyCheck)
-    r.GET("/health", health.Health)
-    r.GET("/ready", health.Ready)
+	health := handler.NewHealthHandler(srv.ReadyCheck)
+	r.GET("/health", health.Health)
+	r.GET("/healthz", health.Health)
+	r.GET("/ready", health.Ready)
+	r.GET("/readyz", health.Ready)
 
-    v1 := r.Group("/v1")
+	v1 := r.Group("/v1")
 
-    authHandler := handler.NewAuthHandler(srv.Auth)
-    v1.POST("/auth/register", authHandler.Register)
-    v1.POST("/auth/login", authHandler.Login)
-    v1.POST("/auth/refresh", authHandler.Refresh)
+	authHandler := handler.NewAuthHandler(srv.Auth)
+	v1.POST("/auth/register", authHandler.Register)
+	v1.POST("/auth/login", authHandler.Login)
+	v1.POST("/auth/refresh", authHandler.Refresh)
 
-    protected := v1.Group("")
-    protected.Use(middleware.Auth(srv.Verifier))
+	protected := v1.Group("")
+	protected.Use(middleware.Auth(srv.Verifier))
 
-    protected.GET("/me", authHandler.Me)
+	protected.GET("/me", authHandler.Me)
 
-    groupsHandler := handler.NewGroupHandler(srv.Groups)
-    protected.POST("/groups", groupsHandler.CreateGroup)
-    protected.GET("/groups", groupsHandler.ListGroups)
-    protected.GET("/groups/:id", groupsHandler.GetGroup)
-    protected.POST("/groups/:id/members", groupsHandler.AddMember)
-    protected.GET("/groups/:id/members", groupsHandler.ListMembers)
-    protected.POST("/groups/:id/invites", groupsHandler.CreateInvite)
+	groupsHandler := handler.NewGroupHandler(srv.Groups)
+	protected.POST("/groups", groupsHandler.CreateGroup)
+	protected.GET("/groups", groupsHandler.ListGroups)
+	protected.GET("/groups/:id", groupsHandler.GetGroup)
+	protected.POST("/groups/:id/members", groupsHandler.AddMember)
+	protected.GET("/groups/:id/members", groupsHandler.ListMembers)
+	protected.POST("/groups/:id/invites", groupsHandler.CreateInvite)
 
-    expenseHandler := handler.NewExpenseHandler(srv.Expense)
-    protected.POST("/groups/:id/expenses", expenseHandler.CreateExpense)
-    protected.GET("/groups/:id/expenses", expenseHandler.ListExpenses)
-    protected.GET("/groups/:id/balances", expenseHandler.GetBalances)
+	expenseHandler := handler.NewExpenseHandler(srv.Expense)
+	protected.POST("/groups/:id/expenses", expenseHandler.CreateExpense)
+	protected.GET("/groups/:id/expenses", expenseHandler.ListExpenses)
+	protected.GET("/groups/:id/balances", expenseHandler.GetBalances)
 
-    scanHandler := handler.NewScanHandler(srv.Scans)
-    protected.POST("/scans", scanHandler.CreateScan)
-    protected.POST("/scans/:id/finalize", scanHandler.FinalizeScan)
-    protected.GET("/scans/:id", scanHandler.GetScan)
+	scanHandler := handler.NewScanHandler(srv.Scans)
+	protected.POST("/scans", scanHandler.CreateScan)
+	protected.POST("/scans/:id/finalize", scanHandler.FinalizeScan)
+	protected.GET("/scans/:id", scanHandler.GetScan)
 
-    if srv.Logger == nil {
-        srv.Logger = logging.FromContext(nil)
-    }
+	if srv.Logger == nil {
+		srv.Logger = logging.FromContext(nil)
+	}
 
-    return r
+	return r
 }
