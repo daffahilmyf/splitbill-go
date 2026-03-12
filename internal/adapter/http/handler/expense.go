@@ -40,10 +40,10 @@ type CreateSplitRequest struct {
 // @Param id path string true "group id"
 // @Param request body CreateExpenseRequest true "create expense payload"
 // @Success 201 {object} ExpenseModel
-// @Failure 400 {object} ErrorResponse
-// @Failure 401 {object} ErrorResponse
-// @Failure 404 {object} ErrorResponse
-// @Failure 500 {object} ErrorResponse
+// @Failure 400 {object} ErrorBadRequest
+// @Failure 401 {object} ErrorUnauthorized
+// @Failure 404 {object} ErrorNotFound
+// @Failure 500 {object} ErrorInternal
 // @Router /v1/groups/{id}/expenses [post]
 func (h *ExpenseHandler) CreateExpense(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
@@ -90,9 +90,9 @@ func (h *ExpenseHandler) CreateExpense(c *gin.Context) {
 // @Security BearerAuth
 // @Param id path string true "group id"
 // @Success 200 {array} ExpenseModel
-// @Failure 401 {object} ErrorResponse
-// @Failure 404 {object} ErrorResponse
-// @Failure 500 {object} ErrorResponse
+// @Failure 401 {object} ErrorUnauthorized
+// @Failure 404 {object} ErrorNotFound
+// @Failure 500 {object} ErrorInternal
 // @Router /v1/groups/{id}/expenses [get]
 func (h *ExpenseHandler) ListExpenses(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
@@ -117,9 +117,9 @@ func (h *ExpenseHandler) ListExpenses(c *gin.Context) {
 // @Security BearerAuth
 // @Param id path string true "group id"
 // @Success 200 {array} BalanceModel
-// @Failure 401 {object} ErrorResponse
-// @Failure 404 {object} ErrorResponse
-// @Failure 500 {object} ErrorResponse
+// @Failure 401 {object} ErrorUnauthorized
+// @Failure 404 {object} ErrorNotFound
+// @Failure 500 {object} ErrorInternal
 // @Router /v1/groups/{id}/balances [get]
 func (h *ExpenseHandler) GetBalances(c *gin.Context) {
 	userID, ok := middleware.UserID(c)

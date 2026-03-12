@@ -1,5 +1,25 @@
 package handler
 
+type ErrorBadRequest struct {
+	Error string `json:"error" example:"invalid payload"`
+}
+
+type ErrorUnauthorized struct {
+	Error string `json:"error" example:"unauthorized"`
+}
+
+type ErrorNotFound struct {
+	Error string `json:"error" example:"resource not found"`
+}
+
+type ErrorConflict struct {
+	Error string `json:"error" example:"conflict"`
+}
+
+type ErrorInternal struct {
+	Error string `json:"error" example:"internal error"`
+}
+
 type MoneyModel struct {
 	Amount   int64  `json:"Amount" example:"12345"`
 	Currency string `json:"Currency" example:"USD"`

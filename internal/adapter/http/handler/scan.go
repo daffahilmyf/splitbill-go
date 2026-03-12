@@ -32,9 +32,9 @@ type CreateScanRequest struct {
 // @Security BearerAuth
 // @Param request body CreateScanRequest true "create scan payload"
 // @Success 201 {object} ScanCreateResponse
-// @Failure 400 {object} ErrorResponse
-// @Failure 401 {object} ErrorResponse
-// @Failure 500 {object} ErrorResponse
+// @Failure 400 {object} ErrorBadRequest
+// @Failure 401 {object} ErrorUnauthorized
+// @Failure 500 {object} ErrorInternal
 // @Router /v1/scans [post]
 func (h *ScanHandler) CreateScan(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
@@ -75,9 +75,9 @@ func (h *ScanHandler) CreateScan(c *gin.Context) {
 // @Security BearerAuth
 // @Param id path string true "scan id"
 // @Success 204
-// @Failure 401 {object} ErrorResponse
-// @Failure 404 {object} ErrorResponse
-// @Failure 500 {object} ErrorResponse
+// @Failure 401 {object} ErrorUnauthorized
+// @Failure 404 {object} ErrorNotFound
+// @Failure 500 {object} ErrorInternal
 // @Router /v1/scans/{id}/finalize [post]
 func (h *ScanHandler) FinalizeScan(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
@@ -101,9 +101,9 @@ func (h *ScanHandler) FinalizeScan(c *gin.Context) {
 // @Security BearerAuth
 // @Param id path string true "scan id"
 // @Success 200 {object} ScanGetResponse
-// @Failure 401 {object} ErrorResponse
-// @Failure 404 {object} ErrorResponse
-// @Failure 500 {object} ErrorResponse
+// @Failure 401 {object} ErrorUnauthorized
+// @Failure 404 {object} ErrorNotFound
+// @Failure 500 {object} ErrorInternal
 // @Router /v1/scans/{id} [get]
 func (h *ScanHandler) GetScan(c *gin.Context) {
 	userID, ok := middleware.UserID(c)

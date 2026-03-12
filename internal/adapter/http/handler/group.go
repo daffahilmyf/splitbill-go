@@ -43,9 +43,9 @@ type GroupResponse struct {
 // @Security BearerAuth
 // @Param request body CreateGroupRequest true "create group payload"
 // @Success 201 {object} GroupResponse
-// @Failure 400 {object} ErrorResponse
-// @Failure 401 {object} ErrorResponse
-// @Failure 500 {object} ErrorResponse
+// @Failure 400 {object} ErrorBadRequest
+// @Failure 401 {object} ErrorUnauthorized
+// @Failure 500 {object} ErrorInternal
 // @Router /v1/groups [post]
 func (h *GroupHandler) CreateGroup(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
@@ -79,8 +79,8 @@ func (h *GroupHandler) CreateGroup(c *gin.Context) {
 // @Produce json
 // @Security BearerAuth
 // @Success 200 {array} GroupModel
-// @Failure 401 {object} ErrorResponse
-// @Failure 500 {object} ErrorResponse
+// @Failure 401 {object} ErrorUnauthorized
+// @Failure 500 {object} ErrorInternal
 // @Router /v1/groups [get]
 func (h *GroupHandler) ListGroups(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
@@ -105,9 +105,9 @@ func (h *GroupHandler) ListGroups(c *gin.Context) {
 // @Security BearerAuth
 // @Param id path string true "group id"
 // @Success 200 {object} GroupModel
-// @Failure 401 {object} ErrorResponse
-// @Failure 404 {object} ErrorResponse
-// @Failure 500 {object} ErrorResponse
+// @Failure 401 {object} ErrorUnauthorized
+// @Failure 404 {object} ErrorNotFound
+// @Failure 500 {object} ErrorInternal
 // @Router /v1/groups/{id} [get]
 func (h *GroupHandler) GetGroup(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
@@ -134,10 +134,10 @@ func (h *GroupHandler) GetGroup(c *gin.Context) {
 // @Param id path string true "group id"
 // @Param request body AddMemberRequest true "add member payload"
 // @Success 204
-// @Failure 400 {object} ErrorResponse
-// @Failure 401 {object} ErrorResponse
-// @Failure 404 {object} ErrorResponse
-// @Failure 500 {object} ErrorResponse
+// @Failure 400 {object} ErrorBadRequest
+// @Failure 401 {object} ErrorUnauthorized
+// @Failure 404 {object} ErrorNotFound
+// @Failure 500 {object} ErrorInternal
 // @Router /v1/groups/{id}/members [post]
 func (h *GroupHandler) AddMember(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
@@ -171,9 +171,9 @@ func (h *GroupHandler) AddMember(c *gin.Context) {
 // @Security BearerAuth
 // @Param id path string true "group id"
 // @Success 200 {array} MembershipModel
-// @Failure 401 {object} ErrorResponse
-// @Failure 404 {object} ErrorResponse
-// @Failure 500 {object} ErrorResponse
+// @Failure 401 {object} ErrorUnauthorized
+// @Failure 404 {object} ErrorNotFound
+// @Failure 500 {object} ErrorInternal
 // @Router /v1/groups/{id}/members [get]
 func (h *GroupHandler) ListMembers(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
@@ -200,10 +200,10 @@ func (h *GroupHandler) ListMembers(c *gin.Context) {
 // @Param id path string true "group id"
 // @Param request body CreateInviteRequest true "invite payload"
 // @Success 201 {object} InviteModel
-// @Failure 400 {object} ErrorResponse
-// @Failure 401 {object} ErrorResponse
-// @Failure 404 {object} ErrorResponse
-// @Failure 500 {object} ErrorResponse
+// @Failure 400 {object} ErrorBadRequest
+// @Failure 401 {object} ErrorUnauthorized
+// @Failure 404 {object} ErrorNotFound
+// @Failure 500 {object} ErrorInternal
 // @Router /v1/groups/{id}/invites [post]
 func (h *GroupHandler) CreateInvite(c *gin.Context) {
 	userID, ok := middleware.UserID(c)

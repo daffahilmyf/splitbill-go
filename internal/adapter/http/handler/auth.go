@@ -53,9 +53,9 @@ type MeResponse struct {
 // @Produce json
 // @Param request body RegisterRequest true "register payload"
 // @Success 201 {object} AuthResponse
-// @Failure 400 {object} ErrorResponse
-// @Failure 409 {object} ErrorResponse
-// @Failure 500 {object} ErrorResponse
+// @Failure 400 {object} ErrorBadRequest
+// @Failure 409 {object} ErrorConflict
+// @Failure 500 {object} ErrorInternal
 // @Router /v1/auth/register [post]
 func (h *AuthHandler) Register(c *gin.Context) {
 	var req RegisterRequest
@@ -93,9 +93,9 @@ func (h *AuthHandler) Register(c *gin.Context) {
 // @Produce json
 // @Param request body LoginRequest true "login payload"
 // @Success 200 {object} AuthResponse
-// @Failure 400 {object} ErrorResponse
-// @Failure 401 {object} ErrorResponse
-// @Failure 500 {object} ErrorResponse
+// @Failure 400 {object} ErrorBadRequest
+// @Failure 401 {object} ErrorUnauthorized
+// @Failure 500 {object} ErrorInternal
 // @Router /v1/auth/login [post]
 func (h *AuthHandler) Login(c *gin.Context) {
 	var req LoginRequest
@@ -129,9 +129,9 @@ func (h *AuthHandler) Login(c *gin.Context) {
 // @Produce json
 // @Param request body RefreshRequest true "refresh payload"
 // @Success 200 {object} AuthResponse
-// @Failure 400 {object} ErrorResponse
-// @Failure 401 {object} ErrorResponse
-// @Failure 500 {object} ErrorResponse
+// @Failure 400 {object} ErrorBadRequest
+// @Failure 401 {object} ErrorUnauthorized
+// @Failure 500 {object} ErrorInternal
 // @Router /v1/auth/refresh [post]
 func (h *AuthHandler) Refresh(c *gin.Context) {
 	var req RefreshRequest
@@ -163,8 +163,8 @@ func (h *AuthHandler) Refresh(c *gin.Context) {
 // @Produce json
 // @Security BearerAuth
 // @Success 200 {object} MeResponse
-// @Failure 401 {object} ErrorResponse
-// @Failure 500 {object} ErrorResponse
+// @Failure 401 {object} ErrorUnauthorized
+// @Failure 500 {object} ErrorInternal
 // @Router /v1/me [get]
 func (h *AuthHandler) Me(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
