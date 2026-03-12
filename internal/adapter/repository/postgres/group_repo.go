@@ -342,7 +342,7 @@ func (r *InviteRepo) ListPendingByEmail(ctx context.Context, email string, pagin
 	}
 
 	rows, err := r.q.ListPendingInvitesByEmailPaginated(ctx, sqlc.ListPendingInvitesByEmailPaginatedParams{
-		Email:  email,
+		Lower:  email,
 		Limit:  int32(pagination.Limit),
 		Offset: int32(pagination.Offset),
 	})
