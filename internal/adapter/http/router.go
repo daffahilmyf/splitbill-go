@@ -18,13 +18,14 @@ import (
 )
 
 type Server struct {
-	Auth       app.AuthUsecase
-	Groups     app.GroupUsecase
-	Expense    app.ExpenseUsecase
-	Scans      app.ScanUsecase
-	Logger     *zap.Logger
-	Verifier   middleware.TokenVerifier
-	ReadyCheck func(ctx context.Context) error
+	Auth        app.AuthUsecase
+	Groups      app.GroupUsecase
+	Expense     app.ExpenseUsecase
+	Scans       app.ScanUsecase
+	Logger      *zap.Logger
+	Verifier    middleware.TokenVerifier
+	Idempotency app.IdempotencyStore
+	ReadyCheck  func(ctx context.Context) error
 }
 
 func NewRouter(srv *Server) *gin.Engine {
@@ -49,7 +50,7 @@ func NewRouter(srv *Server) *gin.Engine {
 	v1 := r.Group("/v1")
 
 	authHandler := handler.NewAuthHandler(srv.Auth)
-	v1.POST("/auth/register", authHandler.Register)
+	v1.POST("/auth/register", middleware.Idempotency(srv.Idempotency), authHandler.Register)
 	v1.POST("/auth/login", authHandler.Login)
 	v1.POST("/auth/refresh", authHandler.Refresh)
 
@@ -59,21 +60,21 @@ func NewRouter(srv *Server) *gin.Engine {
 	protected.GET("/me", authHandler.Me)
 
 	groupsHandler := handler.NewGroupHandler(srv.Groups)
-	protected.POST("/groups", groupsHandler.CreateGroup)
+	protected.POST("/groups", middleware.Idempotency(srv.Idempotency), groupsHandler.CreateGroup)
 	protected.GET("/groups", groupsHandler.ListGroups)
 	protected.GET("/groups/:id", groupsHandler.GetGroup)
-	protected.POST("/groups/:id/members", groupsHandler.AddMember)
+	protected.POST("/groups/:id/members", middleware.Idempotency(srv.Idempotency), groupsHandler.AddMember)
 	protected.GET("/groups/:id/members", groupsHandler.ListMembers)
-	protected.POST("/groups/:id/invites", groupsHandler.CreateInvite)
+	protected.POST("/groups/:id/invites", middleware.Idempotency(srv.Idempotency), groupsHandler.CreateInvite)
 
 	expenseHandler := handler.NewExpenseHandler(srv.Expense)
-	protected.POST("/groups/:id/expenses", expenseHandler.CreateExpense)
+	protected.POST("/groups/:id/expenses", middleware.Idempotency(srv.Idempotency), expenseHandler.CreateExpense)
 	protected.GET("/groups/:id/expenses", expenseHandler.ListExpenses)
 	protected.GET("/groups/:id/balances", expenseHandler.GetBalances)
 
 	scanHandler := handler.NewScanHandler(srv.Scans)
-	protected.POST("/scans", scanHandler.CreateScan)
-	protected.POST("/scans/:id/finalize", scanHandler.FinalizeScan)
+	protected.POST("/scans", middleware.Idempotency(srv.Idempotency), scanHandler.CreateScan)
+	protected.POST("/scans/:id/finalize", middleware.Idempotency(srv.Idempotency), scanHandler.FinalizeScan)
 	protected.GET("/scans/:id", scanHandler.GetScan)
 	protected.GET("/scans/:id/items", scanHandler.ListScanItems)
 

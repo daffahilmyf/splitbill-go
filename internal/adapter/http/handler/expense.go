@@ -36,6 +36,7 @@ type CreateSplitRequest struct {
 // @Tags expenses
 // @Accept json
 // @Produce json
+// @Param Idempotency-Key header string false "Idempotency key"
 // @Security BearerAuth
 // @Param id path string true "group id"
 // @Param request body CreateExpenseRequest true "create expense payload"

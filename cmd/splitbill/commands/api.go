@@ -87,6 +87,8 @@ var apiCmd = &cobra.Command{
 		expenseSvc := service.NewExpenseService(expenses)
 		scanSvc := service.NewScanService(scans, store, nil, 5*1024*1024)
 
+		idempotency := postgres.NewIdempotencyRepo(db)
+
 		readyCheck := func(ctx context.Context) error {
 			pingCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 			defer cancel()
@@ -100,13 +102,14 @@ var apiCmd = &cobra.Command{
 		}
 
 		router := httpadapter.NewRouter(&httpadapter.Server{
-			Auth:       authSvc,
-			Groups:     groupSvc,
-			Expense:    expenseSvc,
-			Scans:      scanSvc,
-			Logger:     logger,
-			Verifier:   &authadapter.Verifier{Manager: tokenManager},
-			ReadyCheck: readyCheck,
+			Auth:        authSvc,
+			Groups:      groupSvc,
+			Expense:     expenseSvc,
+			Scans:       scanSvc,
+			Logger:      logger,
+			Verifier:    &authadapter.Verifier{Manager: tokenManager},
+			Idempotency: idempotency,
+			ReadyCheck:  readyCheck,
 		})
 
 		server := &http.Server{

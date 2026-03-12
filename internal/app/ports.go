@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"time"
 
 	"github.com/daffahilmyf/split-bill-go/internal/domain"
 )
@@ -44,6 +45,24 @@ type ScanRepository interface {
 	SaveResult(ctx context.Context, result *domain.ScanResult, items []domain.ScanItem) error
 	GetResult(ctx context.Context, scanID string) (*domain.ScanResult, []domain.ScanItem, error)
 	ListItems(ctx context.Context, scanID string, pagination Pagination) ([]domain.ScanItem, int, error)
+}
+
+type IdempotencyRecord struct {
+	Key          string
+	UserID       string
+	Method       string
+	Path         string
+	RequestHash  string
+	Status       int
+	ResponseBody []byte
+	ExpiresAt    time.Time
+}
+
+type IdempotencyStore interface {
+	Get(ctx context.Context, key, userID, method, path string) (*IdempotencyRecord, error)
+	Insert(ctx context.Context, record *IdempotencyRecord) error
+	UpdateResponse(ctx context.Context, key, userID, method, path string, status int, responseBody []byte) error
+	Delete(ctx context.Context, key, userID, method, path string) error
 }
 
 type OutboxRepository interface {

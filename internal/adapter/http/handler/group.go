@@ -35,6 +35,7 @@ type CreateInviteRequest struct {
 // @Tags groups
 // @Accept json
 // @Produce json
+// @Param Idempotency-Key header string false "Idempotency key"
 // @Security BearerAuth
 // @Param request body CreateGroupRequest true "create group payload"
 // @Success 201 {object} GroupResponseEnvelope
@@ -138,6 +139,7 @@ func (h *GroupHandler) GetGroup(c *gin.Context) {
 // @Summary Add group member
 // @Tags groups
 // @Accept json
+// @Param Idempotency-Key header string false "Idempotency key"
 // @Security BearerAuth
 // @Param id path string true "group id"
 // @Param request body AddMemberRequest true "add member payload"
@@ -217,6 +219,7 @@ func (h *GroupHandler) ListMembers(c *gin.Context) {
 // @Tags groups
 // @Accept json
 // @Produce json
+// @Param Idempotency-Key header string false "Idempotency key"
 // @Security BearerAuth
 // @Param id path string true "group id"
 // @Param request body CreateInviteRequest true "invite payload"

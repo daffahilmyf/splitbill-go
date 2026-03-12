@@ -29,6 +29,7 @@ type CreateScanRequest struct {
 // @Tags scans
 // @Accept json
 // @Produce json
+// @Param Idempotency-Key header string false "Idempotency key"
 // @Security BearerAuth
 // @Param request body CreateScanRequest true "create scan payload"
 // @Success 201 {object} ScanCreateEnvelope
@@ -73,6 +74,7 @@ func (h *ScanHandler) CreateScan(c *gin.Context) {
 // @Summary Finalize scan
 // @Tags scans
 // @Security BearerAuth
+// @Param Idempotency-Key header string false "Idempotency key"
 // @Param id path string true "scan id"
 // @Success 204
 // @Failure 401 {object} ErrorEnvelopeModel

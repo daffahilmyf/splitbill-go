@@ -44,6 +44,19 @@ type GroupMember struct {
 	CreatedAt time.Time
 }
 
+type IdempotencyKey struct {
+	ID           uuid.UUID
+	Key          string
+	UserID       uuid.UUID
+	Method       string
+	Path         string
+	RequestHash  string
+	Status       int32
+	ResponseBody json.RawMessage
+	ExpiresAt    time.Time
+	CreatedAt    time.Time
+}
+
 type Invite struct {
 	ID         uuid.UUID
 	GroupID    uuid.UUID
