@@ -38,6 +38,7 @@ func init() {
     rootCmd.AddCommand(apiCmd)
     rootCmd.AddCommand(workerCmd)
     rootCmd.AddCommand(migrateCmd)
+    rootCmd.AddCommand(dlqCmd)
 }
 
 func Config() *config.Config {
