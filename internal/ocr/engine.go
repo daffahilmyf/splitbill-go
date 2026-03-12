@@ -1,4 +1,6 @@
-﻿package ocr
+﻿//go:build cgo
+
+package ocr
 
 import (
     "fmt"

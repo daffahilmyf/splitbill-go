@@ -43,7 +43,7 @@ Build a production-grade Go backend focused on groups/expenses/balances with RES
 
 8. **Observability**
    1. Prometheus metrics for HTTP requests and latencies.
-   2. OpenTelemetry tracing for HTTP and outbox operations.
+   2. OpenTelemetry tracing for HTTP, outbox, and DB operations.
 
 9. **REST API (Gin)**
    1. `/v1` endpoints for auth, groups, expenses, balances, scans.
@@ -60,6 +60,10 @@ Build a production-grade Go backend focused on groups/expenses/balances with RES
 12. **OCR Scan Feature**
     1. Presigned S3 uploads, async NATS jobs, Tesseract OCR.
     2. Results via polling + webhook; 30-day retention.
+
+13. **CI & Tooling**
+    1. GitHub Actions runs `make verify-sqlc` and `go test ./...`.
+    2. Docker compose provided for local Postgres, NATS, MinIO.
 
 ## Public Interfaces
 1. REST endpoints under `/v1` including scan endpoints.
