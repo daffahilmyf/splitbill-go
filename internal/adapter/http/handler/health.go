@@ -1,33 +1,50 @@
-﻿package handler
+package handler
 
 import (
-    "context"
-    "net/http"
+	"context"
+	"net/http"
 
-    "github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin"
 )
 
 type ReadyChecker func(ctx context.Context) error
 
 type HealthHandler struct {
-    ready ReadyChecker
+	ready ReadyChecker
+}
+
+type HealthResponse struct {
+	Status string `json:"status"`
 }
 
 func NewHealthHandler(ready ReadyChecker) *HealthHandler {
-    return &HealthHandler{ready: ready}
+	return &HealthHandler{ready: ready}
 }
 
+// Health godoc
+// @Summary Health check
+// @Tags health
+// @Produce json
+// @Success 200 {object} HealthResponse
+// @Router /healthz [get]
 func (h *HealthHandler) Health(c *gin.Context) {
-    c.JSON(http.StatusOK, gin.H{"status": "ok"})
+	c.JSON(http.StatusOK, HealthResponse{Status: "ok"})
 }
 
+// Ready godoc
+// @Summary Readiness check
+// @Tags health
+// @Produce json
+// @Success 200 {object} HealthResponse
+// @Failure 503 {object} HealthResponse
+// @Router /readyz [get]
 func (h *HealthHandler) Ready(c *gin.Context) {
-    if h.ready != nil {
-        if err := h.ready(c.Request.Context()); err != nil {
-            c.JSON(http.StatusServiceUnavailable, gin.H{"status": "not_ready"})
-            return
-        }
-    }
+	if h.ready != nil {
+		if err := h.ready(c.Request.Context()); err != nil {
+			c.JSON(http.StatusServiceUnavailable, HealthResponse{Status: "not_ready"})
+			return
+		}
+	}
 
-    c.JSON(http.StatusOK, gin.H{"status": "ready"})
+	c.JSON(http.StatusOK, HealthResponse{Status: "ready"})
 }
