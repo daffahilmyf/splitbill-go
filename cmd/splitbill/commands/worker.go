@@ -175,6 +175,16 @@ var workerCmd = &cobra.Command{
 						if rid := logging.RequestIDFromContext(ctx); rid != "" {
 							reqLogger = reqLogger.With(zap.String("request_id", rid))
 						}
+
+						if meta, err := msg.Metadata(); err == nil && meta != nil {
+							reqLogger = reqLogger.With(
+								zap.Uint64("nats.stream_seq", meta.Sequence.Stream),
+								zap.Uint64("nats.consumer_seq", meta.Sequence.Consumer),
+								zap.Uint64("nats.num_delivered", meta.NumDelivered),
+								zap.Uint64("nats.pending", meta.Pending),
+							)
+						}
+
 						ctx = logging.WithLogger(ctx, reqLogger)
 
 						if err := scanWorker.Process(ctx, evt.ScanID); err != nil {
