@@ -70,6 +70,22 @@ type GroupUsecase interface {
 	AcceptInvite(ctx context.Context, userID string, input AcceptInviteInput) (*domain.Invite, error)
 	AcceptInviteByID(ctx context.Context, userID string, input AcceptInviteByIDInput) (*domain.Invite, error)
 }
+
+type ItemizedExpenseItemInput struct {
+	Name         string
+	Quantity     int
+	AmountCents  int64
+	Participants []string
+}
+
+type CreateItemizedExpenseInput struct {
+	GroupID     string
+	PaidByUser  string
+	Description string
+	IncurredAt  int64
+	Items       []ItemizedExpenseItemInput
+}
+
 type CreateExpenseInput struct {
 	GroupID      string
 	PaidByUser   string
@@ -93,6 +109,7 @@ type Balance struct {
 
 type ExpenseUsecase interface {
 	CreateExpense(ctx context.Context, userID string, input CreateExpenseInput) (*domain.Expense, error)
+	CreateItemizedExpense(ctx context.Context, userID string, input CreateItemizedExpenseInput) (*domain.Expense, error)
 	ListExpenses(ctx context.Context, userID, groupID string, pagination Pagination) ([]domain.Expense, int, error)
 	GetBalances(ctx context.Context, userID, groupID string, pagination Pagination) ([]Balance, int, error)
 }

@@ -84,6 +84,29 @@ definitions:
         example: usr_123
         type: string
     type: object
+  handler.CreateExpenseItemRequest:
+    properties:
+      amount_cents:
+        example: 50000
+        type: integer
+      name:
+        example: Pizza
+        maxLength: 255
+        minLength: 1
+        type: string
+      participants:
+        items:
+          type: string
+        minItems: 1
+        type: array
+      quantity:
+        example: 2
+        type: integer
+    required:
+    - amount_cents
+    - name
+    - participants
+    type: object
   handler.CreateExpenseRequest:
     properties:
       amount_cents:
@@ -141,6 +164,30 @@ definitions:
     required:
     - email
     type: object
+  handler.CreateItemizedExpenseRequest:
+    properties:
+      description:
+        example: Dinner
+        maxLength: 255
+        minLength: 1
+        type: string
+      incurred_at:
+        example: 1700000000
+        type: integer
+      items:
+        items:
+          $ref: '#/definitions/handler.CreateExpenseItemRequest'
+        minItems: 1
+        type: array
+      paid_by_user:
+        example: usr_123
+        type: string
+    required:
+    - description
+    - incurred_at
+    - items
+    - paid_by_user
+    type: object
   handler.CreateScanRequest:
     properties:
       filename:
@@ -188,6 +235,15 @@ definitions:
     properties:
       error:
         $ref: '#/definitions/handler.APIErrorRateLimited'
+      meta:
+        $ref: '#/definitions/handler.MetaModel'
+    type: object
+  handler.ExpenseListEnvelope:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/handler.ExpenseResponse'
+        type: array
       meta:
         $ref: '#/definitions/handler.MetaModel'
     type: object
@@ -863,6 +919,49 @@ paths:
       tags:
       - expenses
   /v1/groups/{id}/expenses:
+    get:
+      parameters:
+      - description: group id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: page size
+        in: query
+        name: limit
+        type: integer
+      - description: offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.ExpenseListEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+      security:
+      - BearerAuth: []
+      summary: List expenses
+      tags:
+      - expenses
     post:
       consumes:
       - application/json
@@ -908,6 +1007,54 @@ paths:
       security:
       - BearerAuth: []
       summary: Create expense
+      tags:
+      - expenses
+  /v1/groups/{id}/expenses/itemized:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Idempotency key
+        in: header
+        name: Idempotency-Key
+        type: string
+      - description: group id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: create itemized expense payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.CreateItemizedExpenseRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.ExpenseResponseEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeInvalidJSON'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+      security:
+      - BearerAuth: []
+      summary: Create itemized expense
       tags:
       - expenses
   /v1/groups/{id}/invites:

@@ -81,6 +81,7 @@ func NewRouter(srv *Server) *gin.Engine {
 	protected.POST("/invites/:id/accept", middleware.Idempotency(srv.Idempotency), groupsHandler.AcceptInviteByID)
 
 	expenseHandler := handler.NewExpenseHandler(srv.Expense)
+	protected.POST("/groups/:id/expenses/itemized", middleware.Idempotency(srv.Idempotency), expenseHandler.CreateItemizedExpense)
 	protected.POST("/groups/:id/expenses", middleware.Idempotency(srv.Idempotency), expenseHandler.CreateExpense)
 	protected.GET("/groups/:id/expenses", expenseHandler.ListExpenses)
 	protected.GET("/groups/:id/balances", expenseHandler.GetBalances)

@@ -469,6 +469,73 @@
             }
         },
         "/v1/groups/{id}/expenses": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "expenses"
+                ],
+                "summary": "List expenses",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "group id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "page size",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "offset",
+                        "name": "offset",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ExpenseListEnvelope"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
+                        }
+                    }
+                }
+            },
             "post": {
                 "security": [
                     {
@@ -506,6 +573,81 @@
                         "required": true,
                         "schema": {
                             "$ref": "#/definitions/handler.CreateExpenseRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ExpenseResponseEnvelope"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorEnvelopeInvalidJSON"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/groups/{id}/expenses/itemized": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "expenses"
+                ],
+                "summary": "Create itemized expense",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Idempotency key",
+                        "name": "Idempotency-Key",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "group id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "create itemized expense payload",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.CreateItemizedExpenseRequest"
                         }
                     }
                 ],
@@ -1408,6 +1550,37 @@
                 }
             }
         },
+        "handler.CreateExpenseItemRequest": {
+            "type": "object",
+            "required": [
+                "amount_cents",
+                "name",
+                "participants"
+            ],
+            "properties": {
+                "amount_cents": {
+                    "type": "integer",
+                    "example": 50000
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "minLength": 1,
+                    "example": "Pizza"
+                },
+                "participants": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "quantity": {
+                    "type": "integer",
+                    "example": 2
+                }
+            }
+        },
         "handler.CreateExpenseRequest": {
             "type": "object",
             "required": [
@@ -1486,6 +1659,38 @@
                 }
             }
         },
+        "handler.CreateItemizedExpenseRequest": {
+            "type": "object",
+            "required": [
+                "description",
+                "incurred_at",
+                "items",
+                "paid_by_user"
+            ],
+            "properties": {
+                "description": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "minLength": 1,
+                    "example": "Dinner"
+                },
+                "incurred_at": {
+                    "type": "integer",
+                    "example": 1700000000
+                },
+                "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/definitions/handler.CreateExpenseItemRequest"
+                    }
+                },
+                "paid_by_user": {
+                    "type": "string",
+                    "example": "usr_123"
+                }
+            }
+        },
         "handler.CreateScanRequest": {
             "type": "object",
             "required": [
@@ -1553,6 +1758,20 @@
             "properties": {
                 "error": {
                     "$ref": "#/definitions/handler.APIErrorRateLimited"
+                },
+                "meta": {
+                    "$ref": "#/definitions/handler.MetaModel"
+                }
+            }
+        },
+        "handler.ExpenseListEnvelope": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/handler.ExpenseResponse"
+                    }
                 },
                 "meta": {
                     "$ref": "#/definitions/handler.MetaModel"

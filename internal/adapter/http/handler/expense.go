@@ -36,7 +36,19 @@ type CreateSplitRequest struct {
 	AmountCents int64  `json:"amount_cents" validate:"required,gt=0" example:"60000"`
 }
 
-// CreateExpense godoc
+type CreateItemizedExpenseRequest struct {
+	PaidByUser  string                     `json:"paid_by_user" validate:"required,uuid4" example:"usr_123"`
+	Description string                     `json:"description" validate:"required,min=1,max=255" example:"Dinner"`
+	IncurredAt  int64                      `json:"incurred_at" validate:"required,gt=0" example:"1700000000"`
+	Items       []CreateExpenseItemRequest `json:"items" validate:"required,min=1,dive"`
+}
+
+type CreateExpenseItemRequest struct {
+	Name         string   `json:"name" validate:"required,min=1,max=255" example:"Pizza"`
+	Quantity     int      `json:"quantity" validate:"omitempty,gt=0" example:"2"`
+	AmountCents  int64    `json:"amount_cents" validate:"required,gt=0" example:"50000"`
+	Participants []string `json:"participants" validate:"required,min=1,dive,uuid4"`
+} // CreateExpense godoc
 // @Summary Create expense
 // @Tags expenses
 // @Accept json
@@ -118,7 +130,68 @@ func (h *ExpenseHandler) CreateExpense(c *gin.Context) {
 
 }
 
-// ListExpenses godoc
+// CreateItemizedExpense godoc
+// @Summary Create itemized expense
+// @Tags expenses
+// @Accept json
+// @Produce json
+// @Param Idempotency-Key header string false "Idempotency key"
+// @Security BearerAuth
+// @Param id path string true "group id"
+// @Param request body CreateItemizedExpenseRequest true "create itemized expense payload"
+// @Success 201 {object} ExpenseResponseEnvelope
+// @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 400 {object} ErrorEnvelopeInvalidJSON
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 404 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
+// @Router /v1/groups/{id}/expenses/itemized [post]
+func (h *ExpenseHandler) CreateItemizedExpense(c *gin.Context) {
+	userID, ok := middleware.UserID(c)
+	if !ok {
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
+		return
+	}
+
+	groupID := c.Param("id")
+	if !validateUUIDParam(c, "group_id", groupID) {
+		return
+	}
+
+	var req CreateItemizedExpenseRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		writeBindError(c)
+		return
+	}
+	if err := h.validate.Struct(req); err != nil {
+		writeValidationError(c, err)
+		return
+	}
+
+	items := make([]app.ItemizedExpenseItemInput, 0, len(req.Items))
+	for _, item := range req.Items {
+		items = append(items, app.ItemizedExpenseItemInput{
+			Name:         item.Name,
+			Quantity:     item.Quantity,
+			AmountCents:  item.AmountCents,
+			Participants: item.Participants,
+		})
+	}
+
+	expense, err := h.uc.CreateItemizedExpense(c.Request.Context(), userID, app.CreateItemizedExpenseInput{
+		GroupID:     groupID,
+		PaidByUser:  req.PaidByUser,
+		Description: req.Description,
+		IncurredAt:  req.IncurredAt,
+		Items:       items,
+	})
+	if err != nil {
+		writeError(c, err)
+		return
+	}
+
+	writeData(c, http.StatusCreated, toExpenseResponse(*expense))
+} // ListExpenses godoc
 // @Summary List expenses
 // @Tags expenses
 // @Produce json

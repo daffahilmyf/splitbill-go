@@ -115,6 +115,92 @@ func (s *ExpenseService) CreateExpense(ctx context.Context, userID string, input
 	return expense, nil
 }
 
+func (s *ExpenseService) CreateItemizedExpense(ctx context.Context, userID string, input app.CreateItemizedExpenseInput) (*domain.Expense, error) {
+	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "expense.create_itemized")
+	defer span.End()
+
+	if len(input.Items) == 0 {
+		recordSpanError(span, domain.ErrInvalidInput)
+		return nil, domain.ErrInvalidInput
+	}
+
+	splitTotals := make(map[string]int64)
+	var total int64
+
+	for _, item := range input.Items {
+		if strings.TrimSpace(item.Name) == "" {
+			recordSpanError(span, domain.ErrInvalidInput)
+			return nil, domain.ErrInvalidInput
+		}
+		if item.AmountCents <= 0 {
+			recordSpanError(span, domain.ErrInvalidInput)
+			return nil, domain.ErrInvalidInput
+		}
+		if len(item.Participants) == 0 {
+			recordSpanError(span, domain.ErrInvalidInput)
+			return nil, domain.ErrInvalidInput
+		}
+
+		seen := make(map[string]struct{}, len(item.Participants))
+		for _, id := range item.Participants {
+			if _, ok := seen[id]; ok {
+				recordSpanError(span, domain.ErrInvalidInput)
+				return nil, domain.ErrInvalidInput
+			}
+			seen[id] = struct{}{}
+		}
+
+		if item.AmountCents < int64(len(item.Participants)) {
+			recordSpanError(span, domain.ErrInvalidInput)
+			return nil, domain.ErrInvalidInput
+		}
+
+		base := item.AmountCents / int64(len(item.Participants))
+		remainder := item.AmountCents % int64(len(item.Participants))
+		for i, id := range item.Participants {
+			amount := base
+			if int64(i) < remainder {
+				amount++
+			}
+			splitTotals[id] += amount
+		}
+
+		total += item.AmountCents
+	}
+
+	splits := make([]domain.Split, 0, len(splitTotals))
+	for userID, amount := range splitTotals {
+		splits = append(splits, domain.Split{
+			ID:        uuid.NewString(),
+			ExpenseID: "",
+			UserID:    userID,
+			Amount:    domain.Money{Amount: amount},
+		})
+	}
+
+	expense := &domain.Expense{
+		ID:          uuid.NewString(),
+		GroupID:     input.GroupID,
+		PaidByUser:  input.PaidByUser,
+		Amount:      domain.Money{Amount: total},
+		Description: input.Description,
+		IncurredAt:  time.Unix(input.IncurredAt, 0).UTC(),
+		CreatedAt:   time.Now(),
+		Splits:      splits,
+	}
+
+	for i := range expense.Splits {
+		expense.Splits[i].ExpenseID = expense.ID
+	}
+
+	if err := s.Repo.Create(ctx, expense); err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+
+	return expense, nil
+}
+
 func (s *ExpenseService) ListExpenses(ctx context.Context, userID, groupID string, pagination app.Pagination) ([]domain.Expense, int, error) {
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "expense.list")
 	defer span.End()
