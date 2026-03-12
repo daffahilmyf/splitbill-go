@@ -3,6 +3,7 @@ package http
 import (
 	"context"
 
+	_ "github.com/daffahilmyf/split-bill-go/docs"
 	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/handler"
 	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/middleware"
 	"github.com/daffahilmyf/split-bill-go/internal/app"
@@ -10,6 +11,8 @@ import (
 	"github.com/daffahilmyf/split-bill-go/internal/observability"
 	"github.com/gin-gonic/gin"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
 	"go.uber.org/zap"
 )
@@ -34,6 +37,7 @@ func NewRouter(srv *Server) *gin.Engine {
 
 	observability.RegisterMetrics()
 	r.GET("/metrics", gin.WrapH(promhttp.Handler()))
+	r.GET("/docs/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	health := handler.NewHealthHandler(srv.ReadyCheck)
 	r.GET("/health", health.Health)
