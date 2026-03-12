@@ -202,8 +202,7 @@ func (s *GroupService) RevokeInvite(ctx context.Context, userID, inviteID string
 		return nil, err
 	}
 
-	_, err := s.requireOwner(ctx, invite.GroupID, userID)
-	if err != nil {
+	if _, err := s.requireOwner(ctx, invite.GroupID, userID); err != nil {
 		recordSpanError(span, err)
 		return nil, err
 	}
@@ -234,8 +233,7 @@ func (s *GroupService) ResendInvite(ctx context.Context, userID, inviteID string
 		return nil, err
 	}
 
-	_, err := s.requireOwner(ctx, invite.GroupID, userID)
-	if err != nil {
+	if _, err := s.requireOwner(ctx, invite.GroupID, userID); err != nil {
 		recordSpanError(span, err)
 		return nil, err
 	}
@@ -278,8 +276,7 @@ func (s *GroupService) ExpireInvite(ctx context.Context, userID, inviteID string
 		return nil, err
 	}
 
-	_, err := s.requireOwner(ctx, invite.GroupID, userID)
-	if err != nil {
+	if _, err := s.requireOwner(ctx, invite.GroupID, userID); err != nil {
 		recordSpanError(span, err)
 		return nil, err
 	}
