@@ -6,9 +6,13 @@
 - Optional: Tesseract + Leptonica (for OCR with `-tags=tesseract`)
 
 ## Quick Start
-1. Start local stack (runs migrations automatically):
+1. Create dev JWT keys:
+   - `mkdir -p dev/keys`
+   - `openssl genrsa -out dev/keys/jwt_private.pem 2048`
+   - `openssl rsa -in dev/keys/jwt_private.pem -pubout -out dev/keys/jwt_public.pem`
+2. Start local stack (runs migrations automatically):
    - `docker compose up -d --build`
-2. API will be on `http://localhost:8080` and gRPC on `:19090`.
+3. API will be on `http://localhost:8080` and gRPC on `:19090`.
 
 ## Environment Variables (prefix: `SPLITBILL_`)
 - `ENV` (default: `development`)

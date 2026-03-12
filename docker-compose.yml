@@ -49,9 +49,13 @@ services:
       SPLITBILL_S3_ACCESSKEY: minio
       SPLITBILL_S3_SECRETKEY: minio123
       SPLITBILL_S3_USESSL: "false"
+      SPLITBILL_JWT_PRIVATEKEYPATH: /app/keys/jwt_private.pem
+      SPLITBILL_JWT_PUBLICKEYPATH: /app/keys/jwt_public.pem
     ports:
       - "8080:8080"
       - "19090:9090"
+    volumes:
+      - ./dev/keys:/app/keys:ro
     depends_on:
       postgres:
         condition: service_healthy
