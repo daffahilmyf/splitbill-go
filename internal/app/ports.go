@@ -26,6 +26,7 @@ type MembershipRepository interface {
 type ExpenseRepository interface {
     Create(ctx context.Context, expense *domain.Expense) error
     ListByGroup(ctx context.Context, groupID string) ([]domain.Expense, error)
+    ListSplitsByExpense(ctx context.Context, expenseID string) ([]domain.Split, error)
 }
 
 type InviteRepository interface {
@@ -44,6 +45,8 @@ type ScanRepository interface {
 type TokenRepository interface {
     SaveRefreshToken(ctx context.Context, userID, tokenHash string) error
     RevokeRefreshToken(ctx context.Context, tokenHash string) error
+    IsRefreshTokenValid(ctx context.Context, tokenHash string) (bool, error)
+    GetUserIDByRefreshToken(ctx context.Context, tokenHash string) (string, error)
 }
 
 type ObjectStore interface {
