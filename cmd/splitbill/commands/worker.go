@@ -181,7 +181,6 @@ var workerCmd = &cobra.Command{
 								zap.Uint64("nats.stream_seq", meta.Sequence.Stream),
 								zap.Uint64("nats.consumer_seq", meta.Sequence.Consumer),
 								zap.Uint64("nats.num_delivered", meta.NumDelivered),
-								zap.Uint64("nats.pending", meta.Pending),
 							)
 						}
 
