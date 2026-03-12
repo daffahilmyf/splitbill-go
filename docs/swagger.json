@@ -483,7 +483,7 @@
                     "application/json"
                 ],
                 "tags": [
-                    "expenses"
+                    "balances"
                 ],
                 "summary": "Get balances",
                 "parameters": [
@@ -907,7 +907,7 @@
                     "application/json"
                 ],
                 "tags": [
-                    "groups"
+                    "invites"
                 ],
                 "summary": "List invites",
                 "parameters": [
@@ -977,7 +977,7 @@
                     "application/json"
                 ],
                 "tags": [
-                    "groups"
+                    "invites"
                 ],
                 "summary": "Create invite",
                 "parameters": [
@@ -1100,7 +1100,7 @@
                     "application/json"
                 ],
                 "tags": [
-                    "groups"
+                    "members"
                 ],
                 "summary": "List group members",
                 "parameters": [
@@ -1166,7 +1166,7 @@
                     }
                 ],
                 "tags": [
-                    "groups"
+                    "members"
                 ],
                 "summary": "Remove group member",
                 "parameters": [
@@ -1239,7 +1239,7 @@
                     "application/json"
                 ],
                 "tags": [
-                    "expenses"
+                    "payments"
                 ],
                 "summary": "List payments",
                 "parameters": [
@@ -1309,7 +1309,7 @@
                     "application/json"
                 ],
                 "tags": [
-                    "expenses"
+                    "payments"
                 ],
                 "summary": "Create payment",
                 "parameters": [
@@ -1378,7 +1378,7 @@
                     }
                 ],
                 "tags": [
-                    "expenses"
+                    "payments"
                 ],
                 "summary": "Delete payment",
                 "parameters": [
@@ -1523,7 +1523,7 @@
                     "application/json"
                 ],
                 "tags": [
-                    "groups"
+                    "invites"
                 ],
                 "summary": "Accept invite",
                 "parameters": [
@@ -1582,7 +1582,7 @@
                     "application/json"
                 ],
                 "tags": [
-                    "groups"
+                    "invites"
                 ],
                 "summary": "List pending invites",
                 "parameters": [
@@ -1641,7 +1641,7 @@
                     "application/json"
                 ],
                 "tags": [
-                    "groups"
+                    "invites"
                 ],
                 "summary": "Accept invite by id",
                 "parameters": [
@@ -1707,7 +1707,7 @@
                     "application/json"
                 ],
                 "tags": [
-                    "groups"
+                    "invites"
                 ],
                 "summary": "Expire invite",
                 "parameters": [
@@ -1776,7 +1776,7 @@
                     "application/json"
                 ],
                 "tags": [
-                    "groups"
+                    "invites"
                 ],
                 "summary": "Resend invite",
                 "parameters": [
@@ -1845,7 +1845,7 @@
                     "application/json"
                 ],
                 "tags": [
-                    "groups"
+                    "invites"
                 ],
                 "summary": "Revoke invite",
                 "parameters": [

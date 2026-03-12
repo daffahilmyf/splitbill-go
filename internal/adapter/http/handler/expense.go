@@ -325,7 +325,7 @@ func (h *ExpenseHandler) DeleteExpense(c *gin.Context) {
 
 // CreatePayment godoc
 // @Summary Create payment
-// @Tags expenses
+// @Tags payments
 // @Accept json
 // @Produce json
 // @Param Idempotency-Key header string false "Idempotency key"
@@ -378,7 +378,7 @@ func (h *ExpenseHandler) CreatePayment(c *gin.Context) {
 
 // DeletePayment godoc
 // @Summary Delete payment
-// @Tags expenses
+// @Tags payments
 // @Security BearerAuth
 // @Param id path string true "group id"
 // @Param payment_id path string true "payment id"
@@ -414,7 +414,7 @@ func (h *ExpenseHandler) DeletePayment(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 } // ListPayments godoc
 // @Summary List payments
-// @Tags expenses
+// @Tags payments
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "group id"
@@ -500,7 +500,7 @@ func (h *ExpenseHandler) ListExpenses(c *gin.Context) {
 	writeDataWithMeta(c, http.StatusOK, resp, metaWithPagination(c, params, total))
 } // GetBalances godoc
 // @Summary Get balances
-// @Tags expenses
+// @Tags balances
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "group id"

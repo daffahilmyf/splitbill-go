@@ -156,7 +156,7 @@ func (h *GroupHandler) GetGroup(c *gin.Context) {
 
 // AddMember godoc
 // @Summary Add group member
-// @Tags groups
+// @Tags members
 // @Accept json
 // @Param Idempotency-Key header string false "Idempotency key"
 // @Security BearerAuth
@@ -250,7 +250,7 @@ func (h *GroupHandler) LeaveGroup(c *gin.Context) {
 
 // RemoveMember godoc
 // @Summary Remove group member
-// @Tags groups
+// @Tags members
 // @Security BearerAuth
 // @Param id path string true "group id"
 // @Param user_id path string true "user id"
@@ -336,7 +336,7 @@ func (h *GroupHandler) TransferOwnership(c *gin.Context) {
 
 // RevokeInvite godoc
 // @Summary Revoke invite
-// @Tags groups
+// @Tags invites
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "invite id"
@@ -371,7 +371,7 @@ func (h *GroupHandler) RevokeInvite(c *gin.Context) {
 
 // ResendInvite godoc
 // @Summary Resend invite
-// @Tags groups
+// @Tags invites
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "invite id"
@@ -406,7 +406,7 @@ func (h *GroupHandler) ResendInvite(c *gin.Context) {
 
 // ExpireInvite godoc
 // @Summary Expire invite
-// @Tags groups
+// @Tags invites
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "invite id"
@@ -471,7 +471,7 @@ func (h *GroupHandler) AddMember(c *gin.Context) {
 
 // ListMembers godoc
 // @Summary List group members
-// @Tags groups
+// @Tags members
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "group id"
@@ -516,7 +516,7 @@ func (h *GroupHandler) ListMembers(c *gin.Context) {
 
 // CreateInvite godoc
 // @Summary Create invite
-// @Tags groups
+// @Tags invites
 // @Accept json
 // @Produce json
 // @Param Idempotency-Key header string false "Idempotency key"
@@ -564,7 +564,7 @@ func (h *GroupHandler) CreateInvite(c *gin.Context) {
 
 // AcceptInvite godoc
 // @Summary Accept invite
-// @Tags groups
+// @Tags invites
 // @Accept json
 // @Produce json
 // @Security BearerAuth
@@ -607,7 +607,7 @@ func (h *GroupHandler) AcceptInvite(c *gin.Context) {
 
 // ListInvites godoc
 // @Summary List invites
-// @Tags groups
+// @Tags invites
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "group id"
@@ -652,7 +652,7 @@ func (h *GroupHandler) ListInvites(c *gin.Context) {
 
 // ListPendingInvites godoc
 // @Summary List pending invites
-// @Tags groups
+// @Tags invites
 // @Produce json
 // @Security BearerAuth
 // @Param limit query int false "page size"
@@ -690,7 +690,7 @@ func (h *GroupHandler) ListPendingInvites(c *gin.Context) {
 
 // AcceptInviteByID godoc
 // @Summary Accept invite by id
-// @Tags groups
+// @Tags invites
 // @Accept json
 // @Produce json
 // @Security BearerAuth

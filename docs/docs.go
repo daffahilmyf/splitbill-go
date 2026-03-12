@@ -490,7 +490,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "expenses"
+                    "balances"
                 ],
                 "summary": "Get balances",
                 "parameters": [
@@ -914,7 +914,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "groups"
+                    "invites"
                 ],
                 "summary": "List invites",
                 "parameters": [
@@ -984,7 +984,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "groups"
+                    "invites"
                 ],
                 "summary": "Create invite",
                 "parameters": [
@@ -1107,7 +1107,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "groups"
+                    "members"
                 ],
                 "summary": "List group members",
                 "parameters": [
@@ -1173,7 +1173,7 @@ const docTemplate = `{
                     }
                 ],
                 "tags": [
-                    "groups"
+                    "members"
                 ],
                 "summary": "Remove group member",
                 "parameters": [
@@ -1246,7 +1246,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "expenses"
+                    "payments"
                 ],
                 "summary": "List payments",
                 "parameters": [
@@ -1316,7 +1316,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "expenses"
+                    "payments"
                 ],
                 "summary": "Create payment",
                 "parameters": [
@@ -1385,7 +1385,7 @@ const docTemplate = `{
                     }
                 ],
                 "tags": [
-                    "expenses"
+                    "payments"
                 ],
                 "summary": "Delete payment",
                 "parameters": [
@@ -1530,7 +1530,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "groups"
+                    "invites"
                 ],
                 "summary": "Accept invite",
                 "parameters": [
@@ -1589,7 +1589,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "groups"
+                    "invites"
                 ],
                 "summary": "List pending invites",
                 "parameters": [
@@ -1648,7 +1648,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "groups"
+                    "invites"
                 ],
                 "summary": "Accept invite by id",
                 "parameters": [
@@ -1714,7 +1714,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "groups"
+                    "invites"
                 ],
                 "summary": "Expire invite",
                 "parameters": [
@@ -1783,7 +1783,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "groups"
+                    "invites"
                 ],
                 "summary": "Resend invite",
                 "parameters": [
@@ -1852,7 +1852,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "groups"
+                    "invites"
                 ],
                 "summary": "Revoke invite",
                 "parameters": [
