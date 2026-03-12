@@ -134,6 +134,37 @@ func (r *ExpenseRepo) ListByGroupAll(ctx context.Context, groupID string) ([]dom
 	return expenses, nil
 }
 
+func (r *ExpenseRepo) ListBalancesByGroup(ctx context.Context, groupID string, pagination app.Pagination) ([]app.Balance, int, error) {
+	gid, err := uuid.Parse(groupID)
+	if err != nil {
+		return nil, 0, domain.ErrInvalidInput
+	}
+
+	total, err := r.q.CountBalancesByGroup(ctx, gid)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	rows, err := r.q.ListBalancesByGroupPaginated(ctx, sqlc.ListBalancesByGroupPaginatedParams{
+		GroupID: gid,
+		Limit:   int32(pagination.Limit),
+		Offset:  int32(pagination.Offset),
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+
+	balances := make([]app.Balance, 0, len(rows))
+	for _, row := range rows {
+		balances = append(balances, app.Balance{
+			UserID: row.UserID.String(),
+			Amount: domain.Money{Amount: row.BalanceCents},
+		})
+	}
+
+	return balances, int(total), nil
+}
+
 func (r *ExpenseRepo) ListSplitsByExpense(ctx context.Context, expenseID string) ([]domain.Split, error) {
 	eid, err := uuid.Parse(expenseID)
 	if err != nil {

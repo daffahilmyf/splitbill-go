@@ -27,6 +27,7 @@ type ExpenseRepository interface {
 	Create(ctx context.Context, expense *domain.Expense) error
 	ListByGroup(ctx context.Context, groupID string, pagination Pagination) ([]domain.Expense, int, error)
 	ListByGroupAll(ctx context.Context, groupID string) ([]domain.Expense, error)
+	ListBalancesByGroup(ctx context.Context, groupID string, pagination Pagination) ([]Balance, int, error)
 	ListSplitsByExpense(ctx context.Context, expenseID string) ([]domain.Split, error)
 }
 

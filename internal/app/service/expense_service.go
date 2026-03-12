@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"sort"
 	"time"
 
 	"github.com/daffahilmyf/split-bill-go/internal/app"
@@ -80,46 +79,11 @@ func (s *ExpenseService) GetBalances(ctx context.Context, userID, groupID string
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "expense.balances")
 	defer span.End()
 
-	// Balances are derived; compute from full expense history for correctness.
-	expenses, err := s.Repo.ListByGroupAll(ctx, groupID)
+	balances, total, err := s.Repo.ListBalancesByGroup(ctx, groupID, pagination)
 	if err != nil {
 		recordSpanError(span, err)
 		return nil, 0, err
 	}
 
-	balances := map[string]int64{}
-
-	for _, exp := range expenses {
-		balances[exp.PaidByUser] += exp.Amount.Amount
-
-		splits, err := s.Repo.ListSplitsByExpense(ctx, exp.ID)
-		if err != nil {
-			recordSpanError(span, err)
-			return nil, 0, err
-		}
-		for _, split := range splits {
-			balances[split.UserID] -= split.Amount.Amount
-		}
-	}
-
-	result := make([]app.Balance, 0, len(balances))
-	for id, amount := range balances {
-		result = append(result, app.Balance{UserID: id, Amount: domain.Money{Amount: amount}})
-	}
-
-	sort.Slice(result, func(i, j int) bool {
-		return result[i].UserID < result[j].UserID
-	})
-
-	total := len(result)
-	start := pagination.Offset
-	if start > total {
-		return []app.Balance{}, total, nil
-	}
-	end := start + pagination.Limit
-	if end > total {
-		end = total
-	}
-
-	return result[start:end], total, nil
+	return balances, total, nil
 }

@@ -12,10 +12,23 @@ import (
 	"github.com/google/uuid"
 )
 
+const countBalancesByGroup = `-- name: CountBalancesByGroup :one
+SELECT COUNT(*)
+FROM group_members
+WHERE group_members.group_id = $1
+`
+
+func (q *Queries) CountBalancesByGroup(ctx context.Context, groupID uuid.UUID) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countBalancesByGroup, groupID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countExpensesByGroup = `-- name: CountExpensesByGroup :one
 SELECT COUNT(*)
 FROM expenses
-WHERE group_id = $1
+WHERE expenses.group_id = $1
 `
 
 func (q *Queries) CountExpensesByGroup(ctx context.Context, groupID uuid.UUID) (int64, error) {
@@ -73,6 +86,68 @@ func (q *Queries) CreateExpenseSplit(ctx context.Context, arg CreateExpenseSplit
 	return err
 }
 
+const listBalancesByGroupPaginated = `-- name: ListBalancesByGroupPaginated :many
+WITH paid AS (
+    SELECT paid_by_user AS user_id, SUM(amount_cents) AS paid_cents
+    FROM expenses
+    WHERE expenses.group_id = $1
+    GROUP BY paid_by_user
+),
+owed AS (
+    SELECT es.user_id, SUM(es.amount_cents) AS owed_cents
+    FROM expense_splits es
+    JOIN expenses e ON e.id = es.expense_id
+    WHERE e.group_id = $1
+    GROUP BY es.user_id
+),
+members AS (
+    SELECT user_id
+    FROM group_members
+    WHERE group_members.group_id = $1
+)
+SELECT m.user_id,
+       COALESCE(p.paid_cents, 0) - COALESCE(o.owed_cents, 0) AS balance_cents
+FROM members m
+LEFT JOIN paid p ON p.user_id = m.user_id
+LEFT JOIN owed o ON o.user_id = m.user_id
+ORDER BY m.user_id ASC
+LIMIT $2 OFFSET $3
+`
+
+type ListBalancesByGroupPaginatedParams struct {
+	GroupID uuid.UUID
+	Limit   int32
+	Offset  int32
+}
+
+type ListBalancesByGroupPaginatedRow struct {
+	UserID       uuid.UUID
+	BalanceCents int32
+}
+
+func (q *Queries) ListBalancesByGroupPaginated(ctx context.Context, arg ListBalancesByGroupPaginatedParams) ([]ListBalancesByGroupPaginatedRow, error) {
+	rows, err := q.db.QueryContext(ctx, listBalancesByGroupPaginated, arg.GroupID, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListBalancesByGroupPaginatedRow
+	for rows.Next() {
+		var i ListBalancesByGroupPaginatedRow
+		if err := rows.Scan(&i.UserID, &i.BalanceCents); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listExpenseSplits = `-- name: ListExpenseSplits :many
 SELECT id, expense_id, user_id, amount_cents
 FROM expense_splits
@@ -110,7 +185,7 @@ func (q *Queries) ListExpenseSplits(ctx context.Context, expenseID uuid.UUID) ([
 const listExpensesByGroup = `-- name: ListExpensesByGroup :many
 SELECT id, group_id, paid_by_user, amount_cents, description, incurred_at, created_at
 FROM expenses
-WHERE group_id = $1
+WHERE expenses.group_id = $1
 ORDER BY incurred_at DESC
 `
 
@@ -148,7 +223,7 @@ func (q *Queries) ListExpensesByGroup(ctx context.Context, groupID uuid.UUID) ([
 const listExpensesByGroupPaginated = `-- name: ListExpensesByGroupPaginated :many
 SELECT id, group_id, paid_by_user, amount_cents, description, incurred_at, created_at
 FROM expenses
-WHERE group_id = $1
+WHERE expenses.group_id = $1
 ORDER BY incurred_at DESC
 LIMIT $2 OFFSET $3
 `
