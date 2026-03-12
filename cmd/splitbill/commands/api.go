@@ -87,7 +87,7 @@ var apiCmd = &cobra.Command{
 		if cfg.SMTP.Enabled {
 			notifier = smtp.New(cfg.SMTP)
 		} else {
-			notifier = noop.New(logger)
+			notifier = noop.New(logger, cfg.Env, cfg.SMTP.NoopLogLevel)
 		}
 		authSvc := service.NewAuthService(users, tokens, tokenManager)
 		groupSvc := service.NewGroupService(groups, members, invites, notifier)

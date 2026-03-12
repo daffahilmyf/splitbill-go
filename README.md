@@ -36,7 +36,7 @@
 - `S3_SECRETKEY`
 - `S3_REGION` (default: `us-east-1`)
 - `S3_USESSL` (default: `false`)
-- `SMTP_ENABLED` (default: `false`)\r\n- `SMTP_HOST`
+- `SMTP_ENABLED` (default: `false`)\r\n- `SMTP_NOOP_LOGLEVEL` (default: `info`)\r\n- `SMTP_HOST`
 - `SMTP_PORT` (default: `587`)
 - `SMTP_USERNAME`
 - `SMTP_PASSWORD`
@@ -72,6 +72,7 @@
 - `go run ./cmd/splitbill dlq redrive --limit 100`
 - `go run ./cmd/splitbill dlq redrive --subject scan.ocr.dlq --target scan.ocr`
 - `go run ./cmd/splitbill dlq redrive --dry-run`
+
 
 
 

@@ -59,12 +59,13 @@ type S3Config struct {
 }
 
 type SMTPConfig struct {
-	Enabled  bool
-	Host     string
-	Port     int
-	Username string
-	Password string
-	From     string
+	Enabled      bool
+	NoopLogLevel string `mapstructure:"noop_loglevel"`
+	Host         string
+	Port         int
+	Username     string
+	Password     string
+	From         string
 }
 
 type OCRConfig struct {
@@ -188,6 +189,7 @@ func bindEnv(v *viper.Viper) {
 		"s3.secretkey",
 		"s3.usessl",
 		"smtp.enabled",
+		"smtp.noop_loglevel",
 		"smtp.host",
 		"smtp.port",
 		"smtp.username",
@@ -235,6 +237,7 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("s3.usessl", false)
 
 	v.SetDefault("smtp.enabled", false)
+	v.SetDefault("smtp.noop_loglevel", "info")
 	v.SetDefault("smtp.port", 587)
 	v.SetDefault("ocr.language", "eng")
 	v.SetDefault("webhook.secret", "")
