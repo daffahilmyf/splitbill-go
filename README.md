@@ -6,12 +6,9 @@
 - Optional: Tesseract + Leptonica (for OCR with `-tags=tesseract`)
 
 ## Quick Start
-1. Start local dependencies (runs migrations automatically):
-   - `docker compose up -d`
-2. Start API:
-   - `go run ./cmd/splitbill api`
-3. Start worker:
-   - `go run ./cmd/splitbill worker`
+1. Start local stack (runs migrations automatically):
+   - `docker compose up -d --build`
+2. API will be on `http://localhost:8080` and gRPC on `:9090`.
 
 ## Environment Variables (prefix: `SPLITBILL_`)
 - `ENV` (default: `development`)
