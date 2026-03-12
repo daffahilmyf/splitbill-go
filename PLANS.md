@@ -26,28 +26,34 @@ Build a production-grade Go backend focused on groups/expenses/balances with RES
    2. Request timeouts, context propagation, and bounded concurrency.
    3. Preallocate slices; avoid unnecessary allocations; use pools where justified.
 
-5. **CLI & Config**
+5. **Indexing Good Practices**
+   1. Create indexes for all foreign keys and frequent filters (`user_id`, `group_id`, `scan_id`).
+   2. Add composite indexes for common query patterns (e.g., `(group_id, created_at DESC)`).
+   3. Avoid over-indexing: each index must have a query justification.
+   4. Regularly review query plans and add missing indexes during profiling.
+
+6. **CLI & Config**
    1. Cobra single binary: `splitbill api`, `splitbill worker`, `splitbill migrate`.
    2. Viper env-first with optional config file.
 
-6. **Logging (Zap)**
+7. **Logging (Zap)**
    1. Zap production JSON with sampling; `INFO` default.
    2. Required fields: `service`, `env`, `request_id`, `trace_id`, `span_id`.
    3. PII redaction and boundary-layer error logging.
 
-7. **REST API (Gin)**
+8. **REST API (Gin)**
    1. `/v1` endpoints for auth, groups, expenses, balances, scans.
    2. Middleware: request ID, logging, auth, validation, recovery.
 
-8. **Internal gRPC**
+9. **Internal gRPC**
    1. Protos in `proto/splitbill/v1/*`, generated to `gen/`.
    2. Deadlines enforced; map errors to `codes.*`.
 
-9. **Data Layer**
-   1. Postgres schema: users, groups, members, expenses, splits, invites, scans, scan_results, scan_items, refresh_tokens, outbox.
-   2. Goose migrations; sqlc repositories; money in `BIGINT` cents.
+10. **Data Layer**
+    1. Postgres schema: users, groups, members, expenses, splits, invites, scans, scan_results, scan_items, refresh_tokens, outbox.
+    2. Goose migrations; sqlc repositories; money in `BIGINT` cents.
 
-10. **OCR Scan Feature**
+11. **OCR Scan Feature**
     1. Presigned S3 uploads, async NATS jobs, Tesseract OCR.
     2. Results via polling + webhook; 30-day retention.
 
