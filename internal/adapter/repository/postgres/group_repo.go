@@ -4,6 +4,7 @@ import (
     "context"
     "database/sql"
     "errors"
+    "time"
 
     "github.com/daffahilmyf/split-bill-go/internal/adapter/repository/postgres/sqlc"
     "github.com/daffahilmyf/split-bill-go/internal/domain"
@@ -182,15 +183,22 @@ func (r *InviteRepo) GetByID(ctx context.Context, id string) (*domain.Invite, er
     }
 
     invite := &domain.Invite{
-        ID:        row.ID.String(),
-        GroupID:   row.GroupID.String(),
-        Email:     row.Email,
-        TokenHash: row.TokenHash,
-        Status:    domain.InviteStatus(row.Status),
-        ExpiresAt: row.ExpiresAt,
-        CreatedAt: row.CreatedAt,
-        AcceptedAt: row.AcceptedAt,
+        ID:         row.ID.String(),
+        GroupID:    row.GroupID.String(),
+        Email:      row.Email,
+        TokenHash:  row.TokenHash,
+        Status:     domain.InviteStatus(row.Status),
+        ExpiresAt:  row.ExpiresAt,
+        CreatedAt:  row.CreatedAt,
+        AcceptedAt: toTimePtr(row.AcceptedAt),
     }
 
     return invite, nil
+}
+
+func toTimePtr(t sql.NullTime) *time.Time {
+    if !t.Valid {
+        return nil
+    }
+    return &t.Time
 }
