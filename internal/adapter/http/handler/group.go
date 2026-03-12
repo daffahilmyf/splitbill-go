@@ -49,6 +49,7 @@ type AcceptInviteRequest struct {
 // @Failure 401 {object} ErrorEnvelopeModel
 // @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/groups [post]
+// @Failure 400 {object} ErrorEnvelopeModel "invite_self_forbidden"
 func (h *GroupHandler) CreateGroup(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
@@ -251,6 +252,7 @@ func (h *GroupHandler) ListMembers(c *gin.Context) {
 // @Failure 404 {object} ErrorEnvelopeModel
 // @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/groups/{id}/invites [post]
+// @Failure 400 {object} ErrorEnvelopeModel "invite_self_forbidden"
 func (h *GroupHandler) CreateInvite(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {

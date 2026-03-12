@@ -335,9 +335,9 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "invite_self_forbidden",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorEnvelopeInvalidJSON"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "401": {
@@ -733,9 +733,9 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "invite_self_forbidden",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorEnvelopeInvalidJSON"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "401": {
