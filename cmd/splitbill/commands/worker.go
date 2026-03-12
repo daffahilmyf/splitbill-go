@@ -43,6 +43,8 @@ var workerCmd = &cobra.Command{
 		}
 		defer logger.Sync()
 
+		logger.Info("worker starting")
+
 		telemetryCfg := cfg.Telemetry
 		telemetryCfg.ServiceName = "splitbill-worker"
 		shutdownTracing, err := observability.InitTracing(context.Background(), telemetryCfg)
@@ -65,6 +67,8 @@ var workerCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+
+		logger.Info("nats connected", zap.String("url", cfg.NATS.URL))
 
 		js, err := natsConn.JetStream()
 		if err != nil {
@@ -117,6 +121,7 @@ var workerCmd = &cobra.Command{
 			relayCancel()
 			return err
 		}
+		logger.Info("subscribed to scan.ocr", zap.String("stream", cfg.NATS.Stream), zap.String("consumer", cfg.NATS.Consumer))
 
 		go func() {
 			for {
@@ -214,6 +219,8 @@ var workerCmd = &cobra.Command{
 		signalCtx, stop := ops.SignalContext()
 		defer stop()
 		<-signalCtx.Done()
+
+		logger.Info("worker shutting down")
 
 		manager.Run(context.Background())
 
