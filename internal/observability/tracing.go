@@ -10,12 +10,13 @@ import (
     "go.opentelemetry.io/otel/propagation"
     "go.opentelemetry.io/otel/sdk/resource"
     "go.opentelemetry.io/otel/sdk/trace"
+    "go.opentelemetry.io/otel/trace/noop"
     semconv "go.opentelemetry.io/otel/semconv/v1.24.0"
 )
 
 func InitTracing(ctx context.Context, cfg config.TelemetryConfig) (func(context.Context) error, error) {
     if cfg.OTLPEndpoint == "" {
-        otel.SetTracerProvider(trace.NewNoopTracerProvider())
+        otel.SetTracerProvider(noop.NewTracerProvider())
         otel.SetTextMapPropagator(propagation.TraceContext{})
         return func(context.Context) error { return nil }, nil
     }
