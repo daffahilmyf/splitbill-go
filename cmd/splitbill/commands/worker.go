@@ -19,6 +19,7 @@ import (
 	"github.com/spf13/cobra"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
 )
@@ -142,7 +143,19 @@ var workerCmd = &cobra.Command{
 							return
 						}
 
-						ctx, span := tracer.Start(context.Background(), "scan.process")
+						baseCtx := context.Background()
+						msgHeader := msg.Header
+						if msgHeader == nil {
+							msgHeader = nats.Header{}
+						}
+						if len(msgHeader) > 0 {
+							baseCtx = otel.GetTextMapPropagator().Extract(baseCtx, propagation.TextMapCarrier(queue.HeaderCarrier(msgHeader)))
+						}
+						if rid := msgHeader.Get("x-request-id"); rid != "" {
+							baseCtx = logging.WithRequestID(baseCtx, rid)
+						}
+
+						ctx, span := tracer.Start(baseCtx, "scan.process")
 						span.SetAttributes(attribute.String("scan.id", evt.ScanID))
 						defer span.End()
 
@@ -159,6 +172,9 @@ var workerCmd = &cobra.Command{
 							zap.String("trace_id", traceID),
 							zap.String("span_id", spanID),
 						)
+						if rid := logging.RequestIDFromContext(ctx); rid != "" {
+							reqLogger = reqLogger.With(zap.String("request_id", rid))
+						}
 						ctx = logging.WithLogger(ctx, reqLogger)
 
 						if err := scanWorker.Process(ctx, evt.ScanID); err != nil {

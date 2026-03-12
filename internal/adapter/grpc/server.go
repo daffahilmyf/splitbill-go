@@ -4,9 +4,6 @@ import (
 	"context"
 	"strings"
 
-	splitbillv1 "github.com/daffahilmyf/split-bill-go/internal/adapter/grpc/gen/proto/splitbill/v1"
-	"github.com/daffahilmyf/split-bill-go/internal/app"
-	"github.com/daffahilmyf/split-bill-go/internal/logging"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -14,6 +11,9 @@ import (
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
+
+	splitbillv1 "github.com/daffahilmyf/split-bill-go/internal/adapter/grpc/gen/proto/splitbill/v1"
+	"github.com/daffahilmyf/split-bill-go/internal/app"
 )
 
 type TokenVerifier interface {
