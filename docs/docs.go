@@ -28,7 +28,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/handler.HealthResponse"
+                            "$ref": "#/definitions/handler.HealthEnvelope"
                         }
                     }
                 }
@@ -47,13 +47,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/handler.HealthResponse"
+                            "$ref": "#/definitions/handler.HealthEnvelope"
                         }
                     },
                     "503": {
                         "description": "Service Unavailable",
                         "schema": {
-                            "$ref": "#/definitions/handler.HealthResponse"
+                            "$ref": "#/definitions/handler.HealthEnvelope"
                         }
                     }
                 }
@@ -87,25 +87,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/handler.AuthResponse"
+                            "$ref": "#/definitions/handler.AuthResponseEnvelope"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorBadRequest"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorUnauthorized"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorInternal"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     }
                 }
@@ -139,25 +139,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/handler.AuthResponse"
+                            "$ref": "#/definitions/handler.AuthResponseEnvelope"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorBadRequest"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorUnauthorized"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorInternal"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     }
                 }
@@ -178,6 +178,12 @@ const docTemplate = `{
                 "summary": "Register user",
                 "parameters": [
                     {
+                        "type": "string",
+                        "description": "Idempotency key",
+                        "name": "Idempotency-Key",
+                        "in": "header"
+                    },
+                    {
                         "description": "register payload",
                         "name": "request",
                         "in": "body",
@@ -191,25 +197,25 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/handler.AuthResponse"
+                            "$ref": "#/definitions/handler.AuthResponseEnvelope"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorBadRequest"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "409": {
                         "description": "Conflict",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorConflict"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorInternal"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     }
                 }
@@ -229,26 +235,43 @@ const docTemplate = `{
                     "groups"
                 ],
                 "summary": "List groups",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "page size",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "offset",
+                        "name": "offset",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/handler.GroupModel"
-                            }
+                            "$ref": "#/definitions/handler.GroupListEnvelope"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorUnauthorized"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorInternal"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     }
                 }
@@ -271,6 +294,12 @@ const docTemplate = `{
                 "summary": "Create group",
                 "parameters": [
                     {
+                        "type": "string",
+                        "description": "Idempotency key",
+                        "name": "Idempotency-Key",
+                        "in": "header"
+                    },
+                    {
                         "description": "create group payload",
                         "name": "request",
                         "in": "body",
@@ -284,25 +313,25 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/handler.GroupResponse"
+                            "$ref": "#/definitions/handler.GroupResponseEnvelope"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorBadRequest"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorUnauthorized"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorInternal"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     }
                 }
@@ -335,25 +364,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/handler.GroupModel"
+                            "$ref": "#/definitions/handler.GroupResponseEnvelope"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorUnauthorized"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorNotFound"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorInternal"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     }
                 }
@@ -380,34 +409,49 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "page size",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "offset",
+                        "name": "offset",
+                        "in": "query"
                     }
                 ],
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/handler.BalanceModel"
-                            }
+                            "$ref": "#/definitions/handler.BalanceListEnvelope"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorUnauthorized"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorNotFound"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorInternal"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     }
                 }
@@ -434,34 +478,49 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "page size",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "offset",
+                        "name": "offset",
+                        "in": "query"
                     }
                 ],
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/handler.ExpenseModel"
-                            }
+                            "$ref": "#/definitions/handler.ExpenseListEnvelope"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorUnauthorized"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorNotFound"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorInternal"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     }
                 }
@@ -485,6 +544,12 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
+                        "description": "Idempotency key",
+                        "name": "Idempotency-Key",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
                         "description": "group id",
                         "name": "id",
                         "in": "path",
@@ -504,31 +569,31 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/handler.ExpenseModel"
+                            "$ref": "#/definitions/handler.ExpenseResponseEnvelope"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorBadRequest"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorUnauthorized"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorNotFound"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorInternal"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     }
                 }
@@ -554,6 +619,12 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
+                        "description": "Idempotency key",
+                        "name": "Idempotency-Key",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
                         "description": "group id",
                         "name": "id",
                         "in": "path",
@@ -573,31 +644,31 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/handler.InviteModel"
+                            "$ref": "#/definitions/handler.InviteResponseEnvelope"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorBadRequest"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorUnauthorized"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorNotFound"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorInternal"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     }
                 }
@@ -624,34 +695,49 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "page size",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "offset",
+                        "name": "offset",
+                        "in": "query"
                     }
                 ],
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/handler.MembershipModel"
-                            }
+                            "$ref": "#/definitions/handler.MembershipListEnvelope"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorUnauthorized"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorNotFound"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorInternal"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     }
                 }
@@ -670,6 +756,12 @@ const docTemplate = `{
                 ],
                 "summary": "Add group member",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Idempotency key",
+                        "name": "Idempotency-Key",
+                        "in": "header"
+                    },
                     {
                         "type": "string",
                         "description": "group id",
@@ -694,25 +786,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorBadRequest"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorUnauthorized"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorNotFound"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorInternal"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     }
                 }
@@ -736,19 +828,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/handler.MeResponse"
+                            "$ref": "#/definitions/handler.MeResponseEnvelope"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorUnauthorized"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorInternal"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     }
                 }
@@ -773,6 +865,12 @@ const docTemplate = `{
                 "summary": "Create scan",
                 "parameters": [
                     {
+                        "type": "string",
+                        "description": "Idempotency key",
+                        "name": "Idempotency-Key",
+                        "in": "header"
+                    },
+                    {
                         "description": "create scan payload",
                         "name": "request",
                         "in": "body",
@@ -786,25 +884,25 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/handler.ScanCreateResponse"
+                            "$ref": "#/definitions/handler.ScanCreateEnvelope"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorBadRequest"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorUnauthorized"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorInternal"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     }
                 }
@@ -837,25 +935,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/handler.ScanGetResponse"
+                            "$ref": "#/definitions/handler.ScanGetEnvelope"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorUnauthorized"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorNotFound"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorInternal"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     }
                 }
@@ -875,6 +973,12 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
+                        "description": "Idempotency key",
+                        "name": "Idempotency-Key",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
                         "description": "scan id",
                         "name": "id",
                         "in": "path",
@@ -888,19 +992,88 @@ const docTemplate = `{
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorUnauthorized"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorNotFound"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorInternal"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/scans/{id}/items": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "scans"
+                ],
+                "summary": "List scan items",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "scan id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "page size",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "offset",
+                        "name": "offset",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ScanItemListEnvelope"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
                         }
                     }
                 }
@@ -908,6 +1081,20 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "handler.APIError": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "example": "invalid_input"
+                },
+                "details": {},
+                "message": {
+                    "type": "string",
+                    "example": "invalid input"
+                }
+            }
+        },
         "handler.AddMemberRequest": {
             "type": "object",
             "required": [
@@ -941,13 +1128,38 @@ const docTemplate = `{
                 }
             }
         },
-        "handler.BalanceModel": {
+        "handler.AuthResponseEnvelope": {
             "type": "object",
             "properties": {
-                "Amount": {
-                    "$ref": "#/definitions/handler.MoneyModel"
+                "data": {
+                    "$ref": "#/definitions/handler.AuthResponse"
                 },
-                "UserID": {
+                "meta": {
+                    "$ref": "#/definitions/handler.MetaModel"
+                }
+            }
+        },
+        "handler.BalanceListEnvelope": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/handler.BalanceResponse"
+                    }
+                },
+                "meta": {
+                    "$ref": "#/definitions/handler.MetaModel"
+                }
+            }
+        },
+        "handler.BalanceResponse": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "$ref": "#/definitions/handler.MoneyResponse"
+                },
+                "user_id": {
                     "type": "string",
                     "example": "usr_123"
                 }
@@ -969,6 +1181,8 @@ const docTemplate = `{
                 },
                 "description": {
                     "type": "string",
+                    "maxLength": 255,
+                    "minLength": 1,
                     "example": "Dinner"
                 },
                 "incurred_at": {
@@ -996,6 +1210,8 @@ const docTemplate = `{
             "properties": {
                 "name": {
                     "type": "string",
+                    "maxLength": 100,
+                    "minLength": 1,
                     "example": "Trip Bali"
                 }
             }
@@ -1008,6 +1224,7 @@ const docTemplate = `{
             "properties": {
                 "email": {
                     "type": "string",
+                    "maxLength": 254,
                     "example": "user@example.com"
                 }
             }
@@ -1021,6 +1238,8 @@ const docTemplate = `{
             "properties": {
                 "filename": {
                     "type": "string",
+                    "maxLength": 255,
+                    "minLength": 1,
                     "example": "receipt.png"
                 },
                 "size_bytes": {
@@ -1050,113 +1269,101 @@ const docTemplate = `{
                 }
             }
         },
-        "handler.ErrorBadRequest": {
+        "handler.ErrorEnvelopeModel": {
             "type": "object",
             "properties": {
                 "error": {
-                    "type": "string",
-                    "example": "invalid payload"
-                }
-            }
-        },
-        "handler.ErrorConflict": {
-            "type": "object",
-            "properties": {
-                "error": {
-                    "type": "string",
-                    "example": "conflict"
-                }
-            }
-        },
-        "handler.ErrorInternal": {
-            "type": "object",
-            "properties": {
-                "error": {
-                    "type": "string",
-                    "example": "internal error"
-                }
-            }
-        },
-        "handler.ErrorNotFound": {
-            "type": "object",
-            "properties": {
-                "error": {
-                    "type": "string",
-                    "example": "resource not found"
-                }
-            }
-        },
-        "handler.ErrorUnauthorized": {
-            "type": "object",
-            "properties": {
-                "error": {
-                    "type": "string",
-                    "example": "unauthorized"
-                }
-            }
-        },
-        "handler.ExpenseModel": {
-            "type": "object",
-            "properties": {
-                "Amount": {
-                    "$ref": "#/definitions/handler.MoneyModel"
+                    "$ref": "#/definitions/handler.APIError"
                 },
-                "CreatedAt": {
+                "meta": {
+                    "$ref": "#/definitions/handler.MetaModel"
+                }
+            }
+        },
+        "handler.ExpenseListEnvelope": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/handler.ExpenseResponse"
+                    }
+                },
+                "meta": {
+                    "$ref": "#/definitions/handler.MetaModel"
+                }
+            }
+        },
+        "handler.ExpenseResponse": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "$ref": "#/definitions/handler.MoneyResponse"
+                },
+                "created_at": {
                     "type": "string",
                     "example": "2026-03-12T04:00:00Z"
                 },
-                "Description": {
+                "description": {
                     "type": "string",
                     "example": "Dinner"
                 },
-                "GroupID": {
+                "group_id": {
                     "type": "string",
                     "example": "grp_123"
                 },
-                "ID": {
+                "id": {
                     "type": "string",
                     "example": "exp_123"
                 },
-                "IncurredAt": {
+                "incurred_at": {
                     "type": "string",
                     "example": "2026-03-12T04:00:00Z"
                 },
-                "PaidByUser": {
+                "paid_by_user": {
                     "type": "string",
                     "example": "usr_123"
                 },
-                "Splits": {
+                "splits": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/handler.SplitModel"
+                        "$ref": "#/definitions/handler.SplitResponse"
                     }
                 }
             }
         },
-        "handler.GroupModel": {
+        "handler.ExpenseResponseEnvelope": {
             "type": "object",
             "properties": {
-                "CreatedAt": {
-                    "type": "string",
-                    "example": "2026-03-12T04:00:00Z"
+                "data": {
+                    "$ref": "#/definitions/handler.ExpenseResponse"
                 },
-                "ID": {
-                    "type": "string",
-                    "example": "grp_123"
+                "meta": {
+                    "$ref": "#/definitions/handler.MetaModel"
+                }
+            }
+        },
+        "handler.GroupListEnvelope": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/handler.GroupResponse"
+                    }
                 },
-                "Name": {
-                    "type": "string",
-                    "example": "Trip Bali"
-                },
-                "OwnerID": {
-                    "type": "string",
-                    "example": "usr_123"
+                "meta": {
+                    "$ref": "#/definitions/handler.MetaModel"
                 }
             }
         },
         "handler.GroupResponse": {
             "type": "object",
             "properties": {
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-03-12T04:00:00Z"
+                },
                 "id": {
                     "type": "string",
                     "example": "grp_123"
@@ -1164,6 +1371,32 @@ const docTemplate = `{
                 "name": {
                     "type": "string",
                     "example": "Trip Bali"
+                },
+                "owner_id": {
+                    "type": "string",
+                    "example": "usr_123"
+                }
+            }
+        },
+        "handler.GroupResponseEnvelope": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/handler.GroupResponse"
+                },
+                "meta": {
+                    "$ref": "#/definitions/handler.MetaModel"
+                }
+            }
+        },
+        "handler.HealthEnvelope": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/handler.HealthResponse"
+                },
+                "meta": {
+                    "$ref": "#/definitions/handler.MetaModel"
                 }
             }
         },
@@ -1176,40 +1409,51 @@ const docTemplate = `{
                 }
             }
         },
-        "handler.InviteModel": {
+        "handler.InviteResponse": {
             "type": "object",
             "properties": {
-                "AcceptedAt": {
+                "accepted_at": {
                     "type": "string",
                     "example": ""
                 },
-                "CreatedAt": {
+                "created_at": {
                     "type": "string",
                     "example": "2026-03-12T04:00:00Z"
                 },
-                "Email": {
+                "email": {
                     "type": "string",
                     "example": "user@example.com"
                 },
-                "ExpiresAt": {
+                "expires_at": {
                     "type": "string",
                     "example": "2026-03-13T04:00:00Z"
                 },
-                "GroupID": {
+                "group_id": {
                     "type": "string",
                     "example": "grp_123"
                 },
-                "ID": {
+                "id": {
                     "type": "string",
                     "example": "inv_123"
                 },
-                "Status": {
+                "status": {
                     "type": "string",
                     "example": "pending"
                 },
-                "Token": {
+                "token": {
                     "type": "string",
                     "example": "inv_token"
+                }
+            }
+        },
+        "handler.InviteResponseEnvelope": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/handler.InviteResponse"
+                },
+                "meta": {
+                    "$ref": "#/definitions/handler.MetaModel"
                 }
             }
         },
@@ -1222,10 +1466,13 @@ const docTemplate = `{
             "properties": {
                 "email": {
                     "type": "string",
+                    "maxLength": 254,
                     "example": "user@example.com"
                 },
                 "password": {
                     "type": "string",
+                    "maxLength": 72,
+                    "minLength": 8,
                     "example": "strongpassword"
                 }
             }
@@ -1247,41 +1494,95 @@ const docTemplate = `{
                 }
             }
         },
-        "handler.MembershipModel": {
+        "handler.MeResponseEnvelope": {
             "type": "object",
             "properties": {
-                "CreatedAt": {
+                "data": {
+                    "$ref": "#/definitions/handler.MeResponse"
+                },
+                "meta": {
+                    "$ref": "#/definitions/handler.MetaModel"
+                }
+            }
+        },
+        "handler.MembershipListEnvelope": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/handler.MembershipResponse"
+                    }
+                },
+                "meta": {
+                    "$ref": "#/definitions/handler.MetaModel"
+                }
+            }
+        },
+        "handler.MembershipResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
                     "type": "string",
                     "example": "2026-03-12T04:00:00Z"
                 },
-                "GroupID": {
+                "group_id": {
                     "type": "string",
                     "example": "grp_123"
                 },
-                "ID": {
+                "id": {
                     "type": "string",
                     "example": "mem_123"
                 },
-                "Role": {
+                "role": {
                     "type": "string",
                     "example": "owner"
                 },
-                "UserID": {
+                "user_id": {
                     "type": "string",
                     "example": "usr_123"
                 }
             }
         },
-        "handler.MoneyModel": {
+        "handler.MetaModel": {
             "type": "object",
             "properties": {
-                "Amount": {
+                "pagination": {
+                    "$ref": "#/definitions/handler.PaginationModel"
+                },
+                "request_id": {
+                    "type": "string",
+                    "example": "req_123"
+                }
+            }
+        },
+        "handler.MoneyResponse": {
+            "type": "object",
+            "properties": {
+                "amount_cents": {
                     "type": "integer",
                     "example": 12345
                 },
-                "Currency": {
+                "currency": {
                     "type": "string",
                     "example": "USD"
+                }
+            }
+        },
+        "handler.PaginationModel": {
+            "type": "object",
+            "properties": {
+                "limit": {
+                    "type": "integer",
+                    "example": 20
+                },
+                "offset": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "total": {
+                    "type": "integer",
+                    "example": 100
                 }
             }
         },
@@ -1293,6 +1594,7 @@ const docTemplate = `{
             "properties": {
                 "refresh_token": {
                     "type": "string",
+                    "minLength": 16,
                     "example": "refresh_token"
                 }
             }
@@ -1307,16 +1609,31 @@ const docTemplate = `{
             "properties": {
                 "display_name": {
                     "type": "string",
+                    "maxLength": 64,
+                    "minLength": 1,
                     "example": "Daffa"
                 },
                 "email": {
                     "type": "string",
+                    "maxLength": 254,
                     "example": "user@example.com"
                 },
                 "password": {
                     "type": "string",
+                    "maxLength": 72,
                     "minLength": 8,
                     "example": "strongpassword"
+                }
+            }
+        },
+        "handler.ScanCreateEnvelope": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/handler.ScanCreateResponse"
+                },
+                "meta": {
+                    "$ref": "#/definitions/handler.MetaModel"
                 }
             }
         },
@@ -1324,11 +1641,22 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "scan": {
-                    "$ref": "#/definitions/handler.ScanModel"
+                    "$ref": "#/definitions/handler.ScanResponse"
                 },
                 "upload_url": {
                     "type": "string",
                     "example": "https://s3.local/upload"
+                }
+            }
+        },
+        "handler.ScanGetEnvelope": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/handler.ScanGetResponse"
+                },
+                "meta": {
+                    "$ref": "#/definitions/handler.MetaModel"
                 }
             }
         },
@@ -1338,134 +1666,148 @@ const docTemplate = `{
                 "items": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/handler.ScanItemModel"
+                        "$ref": "#/definitions/handler.ScanItemResponse"
                     }
                 },
                 "result": {
-                    "$ref": "#/definitions/handler.ScanResultModel"
+                    "$ref": "#/definitions/handler.ScanResultResponse"
                 },
                 "scan": {
-                    "$ref": "#/definitions/handler.ScanModel"
+                    "$ref": "#/definitions/handler.ScanResponse"
                 }
             }
         },
-        "handler.ScanItemModel": {
+        "handler.ScanItemListEnvelope": {
             "type": "object",
             "properties": {
-                "Amount": {
-                    "$ref": "#/definitions/handler.MoneyModel"
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/handler.ScanItemResponse"
+                    }
                 },
-                "Confidence": {
+                "meta": {
+                    "$ref": "#/definitions/handler.MetaModel"
+                }
+            }
+        },
+        "handler.ScanItemResponse": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "$ref": "#/definitions/handler.MoneyResponse"
+                },
+                "confidence": {
                     "type": "number",
                     "example": 0.9
                 },
-                "LineNo": {
+                "line_no": {
                     "type": "integer",
                     "example": 1
                 },
-                "Name": {
+                "name": {
                     "type": "string",
                     "example": "Latte"
                 },
-                "Quantity": {
+                "quantity": {
                     "type": "integer",
                     "example": 1
                 },
-                "ScanID": {
+                "scan_id": {
                     "type": "string",
                     "example": "scan_123"
                 }
             }
         },
-        "handler.ScanModel": {
+        "handler.ScanResponse": {
             "type": "object",
             "properties": {
-                "CreatedAt": {
+                "created_at": {
                     "type": "string",
                     "example": "2026-03-12T04:00:00Z"
                 },
-                "ErrorReason": {
+                "error_reason": {
                     "type": "string",
                     "example": ""
                 },
-                "FileKey": {
+                "file_key": {
                     "type": "string",
                     "example": "receipts/scan_123.png"
                 },
-                "ID": {
+                "id": {
                     "type": "string",
                     "example": "scan_123"
                 },
-                "Status": {
+                "status": {
                     "type": "string",
                     "example": "pending"
                 },
-                "UpdatedAt": {
+                "updated_at": {
                     "type": "string",
                     "example": "2026-03-12T04:00:00Z"
                 },
-                "UserID": {
+                "user_id": {
                     "type": "string",
                     "example": "usr_123"
                 },
-                "WebhookURL": {
+                "webhook_url": {
                     "type": "string",
                     "example": ""
                 }
             }
         },
-        "handler.ScanResultModel": {
+        "handler.ScanResultResponse": {
             "type": "object",
             "properties": {
-                "Confidence": {
+                "confidence": {
                     "type": "number",
                     "example": 0.92
                 },
-                "Date": {
+                "date": {
                     "type": "string",
                     "example": "2026-03-12T00:00:00Z"
                 },
-                "Merchant": {
+                "merchant": {
                     "type": "string",
                     "example": "Cafe"
                 },
-                "ParsedAt": {
+                "parsed_at": {
                     "type": "string",
                     "example": "2026-03-12T04:01:00Z"
                 },
-                "ScanID": {
+                "scan_id": {
                     "type": "string",
                     "example": "scan_123"
                 },
-                "Subtotal": {
-                    "$ref": "#/definitions/handler.MoneyModel"
+                "subtotal": {
+                    "$ref": "#/definitions/handler.MoneyResponse"
                 },
-                "Tax": {
-                    "$ref": "#/definitions/handler.MoneyModel"
+                "tax": {
+                    "$ref": "#/definitions/handler.MoneyResponse"
                 },
-                "Tip": {
-                    "$ref": "#/definitions/handler.MoneyModel"
+                "tip": {
+                    "$ref": "#/definitions/handler.MoneyResponse"
                 },
-                "Total": {
-                    "$ref": "#/definitions/handler.MoneyModel"
+                "total": {
+                    "$ref": "#/definitions/handler.MoneyResponse"
                 }
             }
         },
-        "handler.SplitModel": {
+        "handler.SplitResponse": {
             "type": "object",
             "properties": {
-                "Amount": {
-                    "$ref": "#/definitions/handler.MoneyModel"
+                "amount": {
+                    "$ref": "#/definitions/handler.MoneyResponse"
                 },
-                "ExpenseID": {
+                "expense_id": {
                     "type": "string",
                     "example": "exp_123"
                 },
-                "ID": {
+                "id": {
                     "type": "string",
                     "example": "spl_123"
                 },
-                "UserID": {
+                "user_id": {
                     "type": "string",
                     "example": "usr_123"
                 }

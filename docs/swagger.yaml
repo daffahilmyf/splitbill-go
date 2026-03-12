@@ -1,5 +1,15 @@
 basePath: /
 definitions:
+  handler.APIError:
+    properties:
+      code:
+        example: invalid_input
+        type: string
+      details: {}
+      message:
+        example: invalid input
+        type: string
+    type: object
   handler.AddMemberRequest:
     properties:
       user_id:
@@ -23,11 +33,27 @@ definitions:
         example: Bearer
         type: string
     type: object
-  handler.BalanceModel:
+  handler.AuthResponseEnvelope:
     properties:
-      Amount:
-        $ref: '#/definitions/handler.MoneyModel'
-      UserID:
+      data:
+        $ref: '#/definitions/handler.AuthResponse'
+      meta:
+        $ref: '#/definitions/handler.MetaModel'
+    type: object
+  handler.BalanceListEnvelope:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/handler.BalanceResponse'
+        type: array
+      meta:
+        $ref: '#/definitions/handler.MetaModel'
+    type: object
+  handler.BalanceResponse:
+    properties:
+      amount:
+        $ref: '#/definitions/handler.MoneyResponse'
+      user_id:
         example: usr_123
         type: string
     type: object
@@ -38,6 +64,8 @@ definitions:
         type: integer
       description:
         example: Dinner
+        maxLength: 255
+        minLength: 1
         type: string
       incurred_at:
         example: 1700000000
@@ -61,6 +89,8 @@ definitions:
     properties:
       name:
         example: Trip Bali
+        maxLength: 100
+        minLength: 1
         type: string
     required:
     - name
@@ -69,6 +99,7 @@ definitions:
     properties:
       email:
         example: user@example.com
+        maxLength: 254
         type: string
     required:
     - email
@@ -77,6 +108,8 @@ definitions:
     properties:
       filename:
         example: receipt.png
+        maxLength: 255
+        minLength: 1
         type: string
       size_bytes:
         example: 204800
@@ -100,86 +133,93 @@ definitions:
     - amount_cents
     - user_id
     type: object
-  handler.ErrorBadRequest:
+  handler.ErrorEnvelopeModel:
     properties:
       error:
-        example: invalid payload
-        type: string
+        $ref: '#/definitions/handler.APIError'
+      meta:
+        $ref: '#/definitions/handler.MetaModel'
     type: object
-  handler.ErrorConflict:
+  handler.ExpenseListEnvelope:
     properties:
-      error:
-        example: conflict
-        type: string
+      data:
+        items:
+          $ref: '#/definitions/handler.ExpenseResponse'
+        type: array
+      meta:
+        $ref: '#/definitions/handler.MetaModel'
     type: object
-  handler.ErrorInternal:
+  handler.ExpenseResponse:
     properties:
-      error:
-        example: internal error
-        type: string
-    type: object
-  handler.ErrorNotFound:
-    properties:
-      error:
-        example: resource not found
-        type: string
-    type: object
-  handler.ErrorUnauthorized:
-    properties:
-      error:
-        example: unauthorized
-        type: string
-    type: object
-  handler.ExpenseModel:
-    properties:
-      Amount:
-        $ref: '#/definitions/handler.MoneyModel'
-      CreatedAt:
+      amount:
+        $ref: '#/definitions/handler.MoneyResponse'
+      created_at:
         example: "2026-03-12T04:00:00Z"
         type: string
-      Description:
+      description:
         example: Dinner
         type: string
-      GroupID:
+      group_id:
         example: grp_123
         type: string
-      ID:
+      id:
         example: exp_123
         type: string
-      IncurredAt:
+      incurred_at:
         example: "2026-03-12T04:00:00Z"
         type: string
-      PaidByUser:
+      paid_by_user:
         example: usr_123
         type: string
-      Splits:
+      splits:
         items:
-          $ref: '#/definitions/handler.SplitModel'
+          $ref: '#/definitions/handler.SplitResponse'
         type: array
     type: object
-  handler.GroupModel:
+  handler.ExpenseResponseEnvelope:
     properties:
-      CreatedAt:
-        example: "2026-03-12T04:00:00Z"
-        type: string
-      ID:
-        example: grp_123
-        type: string
-      Name:
-        example: Trip Bali
-        type: string
-      OwnerID:
-        example: usr_123
-        type: string
+      data:
+        $ref: '#/definitions/handler.ExpenseResponse'
+      meta:
+        $ref: '#/definitions/handler.MetaModel'
+    type: object
+  handler.GroupListEnvelope:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/handler.GroupResponse'
+        type: array
+      meta:
+        $ref: '#/definitions/handler.MetaModel'
     type: object
   handler.GroupResponse:
     properties:
+      created_at:
+        example: "2026-03-12T04:00:00Z"
+        type: string
       id:
         example: grp_123
         type: string
       name:
         example: Trip Bali
         type: string
+      owner_id:
+        example: usr_123
+        type: string
+    type: object
+  handler.GroupResponseEnvelope:
+    properties:
+      data:
+        $ref: '#/definitions/handler.GroupResponse'
+      meta:
+        $ref: '#/definitions/handler.MetaModel'
+    type: object
+  handler.HealthEnvelope:
+    properties:
+      data:
+        $ref: '#/definitions/handler.HealthResponse'
+      meta:
+        $ref: '#/definitions/handler.MetaModel'
     type: object
   handler.HealthResponse:
     properties:
@@ -187,40 +227,50 @@ definitions:
         example: ok
         type: string
     type: object
-  handler.InviteModel:
+  handler.InviteResponse:
     properties:
-      AcceptedAt:
+      accepted_at:
         example: ""
         type: string
-      CreatedAt:
+      created_at:
         example: "2026-03-12T04:00:00Z"
         type: string
-      Email:
+      email:
         example: user@example.com
         type: string
-      ExpiresAt:
+      expires_at:
         example: "2026-03-13T04:00:00Z"
         type: string
-      GroupID:
+      group_id:
         example: grp_123
         type: string
-      ID:
+      id:
         example: inv_123
         type: string
-      Status:
+      status:
         example: pending
         type: string
-      Token:
+      token:
         example: inv_token
         type: string
+    type: object
+  handler.InviteResponseEnvelope:
+    properties:
+      data:
+        $ref: '#/definitions/handler.InviteResponse'
+      meta:
+        $ref: '#/definitions/handler.MetaModel'
     type: object
   handler.LoginRequest:
     properties:
       email:
         example: user@example.com
+        maxLength: 254
         type: string
       password:
         example: strongpassword
+        maxLength: 72
+        minLength: 8
         type: string
     required:
     - email
@@ -238,37 +288,74 @@ definitions:
         example: usr_123
         type: string
     type: object
-  handler.MembershipModel:
+  handler.MeResponseEnvelope:
     properties:
-      CreatedAt:
+      data:
+        $ref: '#/definitions/handler.MeResponse'
+      meta:
+        $ref: '#/definitions/handler.MetaModel'
+    type: object
+  handler.MembershipListEnvelope:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/handler.MembershipResponse'
+        type: array
+      meta:
+        $ref: '#/definitions/handler.MetaModel'
+    type: object
+  handler.MembershipResponse:
+    properties:
+      created_at:
         example: "2026-03-12T04:00:00Z"
         type: string
-      GroupID:
+      group_id:
         example: grp_123
         type: string
-      ID:
+      id:
         example: mem_123
         type: string
-      Role:
+      role:
         example: owner
         type: string
-      UserID:
+      user_id:
         example: usr_123
         type: string
     type: object
-  handler.MoneyModel:
+  handler.MetaModel:
     properties:
-      Amount:
+      pagination:
+        $ref: '#/definitions/handler.PaginationModel'
+      request_id:
+        example: req_123
+        type: string
+    type: object
+  handler.MoneyResponse:
+    properties:
+      amount_cents:
         example: 12345
         type: integer
-      Currency:
+      currency:
         example: USD
         type: string
+    type: object
+  handler.PaginationModel:
+    properties:
+      limit:
+        example: 20
+        type: integer
+      offset:
+        example: 0
+        type: integer
+      total:
+        example: 100
+        type: integer
     type: object
   handler.RefreshRequest:
     properties:
       refresh_token:
         example: refresh_token
+        minLength: 16
         type: string
     required:
     - refresh_token
@@ -277,12 +364,16 @@ definitions:
     properties:
       display_name:
         example: Daffa
+        maxLength: 64
+        minLength: 1
         type: string
       email:
         example: user@example.com
+        maxLength: 254
         type: string
       password:
         example: strongpassword
+        maxLength: 72
         minLength: 8
         type: string
     required:
@@ -290,109 +381,132 @@ definitions:
     - email
     - password
     type: object
+  handler.ScanCreateEnvelope:
+    properties:
+      data:
+        $ref: '#/definitions/handler.ScanCreateResponse'
+      meta:
+        $ref: '#/definitions/handler.MetaModel'
+    type: object
   handler.ScanCreateResponse:
     properties:
       scan:
-        $ref: '#/definitions/handler.ScanModel'
+        $ref: '#/definitions/handler.ScanResponse'
       upload_url:
         example: https://s3.local/upload
         type: string
+    type: object
+  handler.ScanGetEnvelope:
+    properties:
+      data:
+        $ref: '#/definitions/handler.ScanGetResponse'
+      meta:
+        $ref: '#/definitions/handler.MetaModel'
     type: object
   handler.ScanGetResponse:
     properties:
       items:
         items:
-          $ref: '#/definitions/handler.ScanItemModel'
+          $ref: '#/definitions/handler.ScanItemResponse'
         type: array
       result:
-        $ref: '#/definitions/handler.ScanResultModel'
+        $ref: '#/definitions/handler.ScanResultResponse'
       scan:
-        $ref: '#/definitions/handler.ScanModel'
+        $ref: '#/definitions/handler.ScanResponse'
     type: object
-  handler.ScanItemModel:
+  handler.ScanItemListEnvelope:
     properties:
-      Amount:
-        $ref: '#/definitions/handler.MoneyModel'
-      Confidence:
+      data:
+        items:
+          $ref: '#/definitions/handler.ScanItemResponse'
+        type: array
+      meta:
+        $ref: '#/definitions/handler.MetaModel'
+    type: object
+  handler.ScanItemResponse:
+    properties:
+      amount:
+        $ref: '#/definitions/handler.MoneyResponse'
+      confidence:
         example: 0.9
         type: number
-      LineNo:
+      line_no:
         example: 1
         type: integer
-      Name:
+      name:
         example: Latte
         type: string
-      Quantity:
+      quantity:
         example: 1
         type: integer
-      ScanID:
+      scan_id:
         example: scan_123
         type: string
     type: object
-  handler.ScanModel:
+  handler.ScanResponse:
     properties:
-      CreatedAt:
+      created_at:
         example: "2026-03-12T04:00:00Z"
         type: string
-      ErrorReason:
+      error_reason:
         example: ""
         type: string
-      FileKey:
+      file_key:
         example: receipts/scan_123.png
         type: string
-      ID:
+      id:
         example: scan_123
         type: string
-      Status:
+      status:
         example: pending
         type: string
-      UpdatedAt:
+      updated_at:
         example: "2026-03-12T04:00:00Z"
         type: string
-      UserID:
+      user_id:
         example: usr_123
         type: string
-      WebhookURL:
+      webhook_url:
         example: ""
         type: string
     type: object
-  handler.ScanResultModel:
+  handler.ScanResultResponse:
     properties:
-      Confidence:
+      confidence:
         example: 0.92
         type: number
-      Date:
+      date:
         example: "2026-03-12T00:00:00Z"
         type: string
-      Merchant:
+      merchant:
         example: Cafe
         type: string
-      ParsedAt:
+      parsed_at:
         example: "2026-03-12T04:01:00Z"
         type: string
-      ScanID:
+      scan_id:
         example: scan_123
         type: string
-      Subtotal:
-        $ref: '#/definitions/handler.MoneyModel'
-      Tax:
-        $ref: '#/definitions/handler.MoneyModel'
-      Tip:
-        $ref: '#/definitions/handler.MoneyModel'
-      Total:
-        $ref: '#/definitions/handler.MoneyModel'
+      subtotal:
+        $ref: '#/definitions/handler.MoneyResponse'
+      tax:
+        $ref: '#/definitions/handler.MoneyResponse'
+      tip:
+        $ref: '#/definitions/handler.MoneyResponse'
+      total:
+        $ref: '#/definitions/handler.MoneyResponse'
     type: object
-  handler.SplitModel:
+  handler.SplitResponse:
     properties:
-      Amount:
-        $ref: '#/definitions/handler.MoneyModel'
-      ExpenseID:
+      amount:
+        $ref: '#/definitions/handler.MoneyResponse'
+      expense_id:
         example: exp_123
         type: string
-      ID:
+      id:
         example: spl_123
         type: string
-      UserID:
+      user_id:
         example: usr_123
         type: string
     type: object
@@ -410,7 +524,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/handler.HealthResponse'
+            $ref: '#/definitions/handler.HealthEnvelope'
       summary: Health check
       tags:
       - health
@@ -422,11 +536,11 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/handler.HealthResponse'
+            $ref: '#/definitions/handler.HealthEnvelope'
         "503":
           description: Service Unavailable
           schema:
-            $ref: '#/definitions/handler.HealthResponse'
+            $ref: '#/definitions/handler.HealthEnvelope'
       summary: Readiness check
       tags:
       - health
@@ -448,19 +562,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/handler.AuthResponse'
+            $ref: '#/definitions/handler.AuthResponseEnvelope'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/handler.ErrorBadRequest'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/handler.ErrorUnauthorized'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/handler.ErrorInternal'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
       summary: Login
       tags:
       - auth
@@ -482,19 +596,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/handler.AuthResponse'
+            $ref: '#/definitions/handler.AuthResponseEnvelope'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/handler.ErrorBadRequest'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/handler.ErrorUnauthorized'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/handler.ErrorInternal'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
       summary: Refresh token
       tags:
       - auth
@@ -504,6 +618,10 @@ paths:
       - application/json
       description: Register a new user and return tokens
       parameters:
+      - description: Idempotency key
+        in: header
+        name: Idempotency-Key
+        type: string
       - description: register payload
         in: body
         name: request
@@ -516,41 +634,52 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/handler.AuthResponse'
+            $ref: '#/definitions/handler.AuthResponseEnvelope'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/handler.ErrorBadRequest'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "409":
           description: Conflict
           schema:
-            $ref: '#/definitions/handler.ErrorConflict'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/handler.ErrorInternal'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
       summary: Register user
       tags:
       - auth
   /v1/groups:
     get:
+      parameters:
+      - description: page size
+        in: query
+        name: limit
+        type: integer
+      - description: offset
+        in: query
+        name: offset
+        type: integer
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            items:
-              $ref: '#/definitions/handler.GroupModel'
-            type: array
+            $ref: '#/definitions/handler.GroupListEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/handler.ErrorUnauthorized'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/handler.ErrorInternal'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
       security:
       - BearerAuth: []
       summary: List groups
@@ -560,6 +689,10 @@ paths:
       consumes:
       - application/json
       parameters:
+      - description: Idempotency key
+        in: header
+        name: Idempotency-Key
+        type: string
       - description: create group payload
         in: body
         name: request
@@ -572,19 +705,19 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/handler.GroupResponse'
+            $ref: '#/definitions/handler.GroupResponseEnvelope'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/handler.ErrorBadRequest'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/handler.ErrorUnauthorized'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/handler.ErrorInternal'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
       security:
       - BearerAuth: []
       summary: Create group
@@ -604,19 +737,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/handler.GroupModel'
+            $ref: '#/definitions/handler.GroupResponseEnvelope'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/handler.ErrorUnauthorized'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/handler.ErrorNotFound'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/handler.ErrorInternal'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
       security:
       - BearerAuth: []
       summary: Get group
@@ -630,27 +763,37 @@ paths:
         name: id
         required: true
         type: string
+      - description: page size
+        in: query
+        name: limit
+        type: integer
+      - description: offset
+        in: query
+        name: offset
+        type: integer
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            items:
-              $ref: '#/definitions/handler.BalanceModel'
-            type: array
+            $ref: '#/definitions/handler.BalanceListEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/handler.ErrorUnauthorized'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/handler.ErrorNotFound'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/handler.ErrorInternal'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
       security:
       - BearerAuth: []
       summary: Get balances
@@ -664,27 +807,37 @@ paths:
         name: id
         required: true
         type: string
+      - description: page size
+        in: query
+        name: limit
+        type: integer
+      - description: offset
+        in: query
+        name: offset
+        type: integer
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            items:
-              $ref: '#/definitions/handler.ExpenseModel'
-            type: array
+            $ref: '#/definitions/handler.ExpenseListEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/handler.ErrorUnauthorized'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/handler.ErrorNotFound'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/handler.ErrorInternal'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
       security:
       - BearerAuth: []
       summary: List expenses
@@ -694,6 +847,10 @@ paths:
       consumes:
       - application/json
       parameters:
+      - description: Idempotency key
+        in: header
+        name: Idempotency-Key
+        type: string
       - description: group id
         in: path
         name: id
@@ -711,23 +868,23 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/handler.ExpenseModel'
+            $ref: '#/definitions/handler.ExpenseResponseEnvelope'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/handler.ErrorBadRequest'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/handler.ErrorUnauthorized'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/handler.ErrorNotFound'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/handler.ErrorInternal'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
       security:
       - BearerAuth: []
       summary: Create expense
@@ -738,6 +895,10 @@ paths:
       consumes:
       - application/json
       parameters:
+      - description: Idempotency key
+        in: header
+        name: Idempotency-Key
+        type: string
       - description: group id
         in: path
         name: id
@@ -755,23 +916,23 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/handler.InviteModel'
+            $ref: '#/definitions/handler.InviteResponseEnvelope'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/handler.ErrorBadRequest'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/handler.ErrorUnauthorized'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/handler.ErrorNotFound'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/handler.ErrorInternal'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
       security:
       - BearerAuth: []
       summary: Create invite
@@ -785,27 +946,37 @@ paths:
         name: id
         required: true
         type: string
+      - description: page size
+        in: query
+        name: limit
+        type: integer
+      - description: offset
+        in: query
+        name: offset
+        type: integer
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            items:
-              $ref: '#/definitions/handler.MembershipModel'
-            type: array
+            $ref: '#/definitions/handler.MembershipListEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/handler.ErrorUnauthorized'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/handler.ErrorNotFound'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/handler.ErrorInternal'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
       security:
       - BearerAuth: []
       summary: List group members
@@ -815,6 +986,10 @@ paths:
       consumes:
       - application/json
       parameters:
+      - description: Idempotency key
+        in: header
+        name: Idempotency-Key
+        type: string
       - description: group id
         in: path
         name: id
@@ -832,19 +1007,19 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/handler.ErrorBadRequest'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/handler.ErrorUnauthorized'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/handler.ErrorNotFound'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/handler.ErrorInternal'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
       security:
       - BearerAuth: []
       summary: Add group member
@@ -858,15 +1033,15 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/handler.MeResponse'
+            $ref: '#/definitions/handler.MeResponseEnvelope'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/handler.ErrorUnauthorized'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/handler.ErrorInternal'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
       security:
       - BearerAuth: []
       summary: Get current user
@@ -877,6 +1052,10 @@ paths:
       consumes:
       - application/json
       parameters:
+      - description: Idempotency key
+        in: header
+        name: Idempotency-Key
+        type: string
       - description: create scan payload
         in: body
         name: request
@@ -889,19 +1068,19 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/handler.ScanCreateResponse'
+            $ref: '#/definitions/handler.ScanCreateEnvelope'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/handler.ErrorBadRequest'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/handler.ErrorUnauthorized'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/handler.ErrorInternal'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
       security:
       - BearerAuth: []
       summary: Create scan
@@ -921,19 +1100,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/handler.ScanGetResponse'
+            $ref: '#/definitions/handler.ScanGetEnvelope'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/handler.ErrorUnauthorized'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/handler.ErrorNotFound'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/handler.ErrorInternal'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
       security:
       - BearerAuth: []
       summary: Get scan
@@ -942,6 +1121,10 @@ paths:
   /v1/scans/{id}/finalize:
     post:
       parameters:
+      - description: Idempotency key
+        in: header
+        name: Idempotency-Key
+        type: string
       - description: scan id
         in: path
         name: id
@@ -953,18 +1136,62 @@ paths:
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/handler.ErrorUnauthorized'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/handler.ErrorNotFound'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/handler.ErrorInternal'
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
       security:
       - BearerAuth: []
       summary: Finalize scan
+      tags:
+      - scans
+  /v1/scans/{id}/items:
+    get:
+      parameters:
+      - description: scan id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: page size
+        in: query
+        name: limit
+        type: integer
+      - description: offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.ScanItemListEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+      security:
+      - BearerAuth: []
+      summary: List scan items
       tags:
       - scans
 securityDefinitions:
