@@ -116,7 +116,6 @@ func (h *ExpenseHandler) CreateExpense(c *gin.Context) {
 
 	writeData(c, http.StatusCreated, toExpenseResponse(*expense))
 
-	writeDataWithMeta(c, http.StatusOK, resp, metaWithPagination(c, params, total))
 }
 
 // GetBalances godoc
@@ -161,5 +160,4 @@ func (h *ExpenseHandler) GetBalances(c *gin.Context) {
 		resp = append(resp, toBalanceResponse(b))
 	}
 
-	writeDataWithMeta(c, http.StatusOK, resp, metaWithPagination(c, params, total))
 }
