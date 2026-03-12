@@ -2,6 +2,7 @@
 
 import (
     "context"
+    "net"
     "net/http"
     "os"
     "os/signal"
@@ -9,6 +10,7 @@ import (
     "time"
 
     authadapter "github.com/daffahilmyf/split-bill-go/internal/adapter/auth"
+    grpcadapter "github.com/daffahilmyf/split-bill-go/internal/adapter/grpc"
     httpadapter "github.com/daffahilmyf/split-bill-go/internal/adapter/http"
     "github.com/daffahilmyf/split-bill-go/internal/adapter/notify/smtp"
     "github.com/daffahilmyf/split-bill-go/internal/adapter/repository/postgres"
@@ -105,8 +107,17 @@ var apiCmd = &cobra.Command{
             IdleTimeout:  60 * time.Second,
         }
 
+        grpcServer := grpcadapter.NewServer(scanSvc)
+        grpcListener, err := net.Listen("tcp", cfg.Server.GRPCAddr)
+        if err != nil {
+            return err
+        }
+
         go func() {
             _ = server.ListenAndServe()
+        }()
+        go func() {
+            _ = grpcServer.Serve(grpcListener)
         }()
 
         stop := make(chan os.Signal, 1)
@@ -115,6 +126,9 @@ var apiCmd = &cobra.Command{
 
         shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 30*time.Second)
         defer shutdownCancel()
+
+        grpcServer.GracefulStop()
+        _ = grpcListener.Close()
 
         return server.Shutdown(shutdownCtx)
     },

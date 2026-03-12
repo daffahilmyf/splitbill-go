@@ -1,0 +1,52 @@
+﻿syntax = "proto3";
+
+package splitbill.v1;
+
+option go_package = "github.com/daffahilmyf/split-bill-go/internal/adapter/grpc/gen/proto/splitbill/v1;splitbillv1";
+
+service ScanService {
+  rpc GetScan(GetScanRequest) returns (GetScanResponse);
+}
+
+message GetScanRequest {
+  string scan_id = 1;
+  string user_id = 2;
+}
+
+message GetScanResponse {
+  Scan scan = 1;
+  ScanResult result = 2;
+  repeated ScanItem items = 3;
+}
+
+message Scan {
+  string id = 1;
+  string user_id = 2;
+  string file_key = 3;
+  string status = 4;
+  string webhook_url = 5;
+  string error_reason = 6;
+  int64 created_at_unix = 7;
+  int64 updated_at_unix = 8;
+}
+
+message ScanResult {
+  string scan_id = 1;
+  string merchant = 2;
+  int64 date_unix = 3;
+  int64 subtotal_cents = 4;
+  int64 tax_cents = 5;
+  int64 tip_cents = 6;
+  int64 total_cents = 7;
+  double confidence = 8;
+  int64 parsed_at_unix = 9;
+}
+
+message ScanItem {
+  string scan_id = 1;
+  string name = 2;
+  int32 quantity = 3;
+  int64 amount_cents = 4;
+  int32 line_no = 5;
+  double confidence = 6;
+}
