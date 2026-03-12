@@ -1,4 +1,4 @@
-﻿package postgres
+package postgres
 
 import (
     "context"
@@ -190,13 +190,13 @@ func (r *InviteRepo) GetByID(ctx context.Context, id string) (*domain.Invite, er
         Status:     domain.InviteStatus(row.Status),
         ExpiresAt:  row.ExpiresAt,
         CreatedAt:  row.CreatedAt,
-        AcceptedAt: toTimePtr(row.AcceptedAt),
+        AcceptedAt: toTimePtrInvite(row.AcceptedAt),
     }
 
     return invite, nil
 }
 
-func toTimePtr(t sql.NullTime) *time.Time {
+func toTimePtrInvite(t sql.NullTime) *time.Time {
     if !t.Valid {
         return nil
     }
