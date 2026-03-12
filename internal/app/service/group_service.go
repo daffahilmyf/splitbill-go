@@ -34,7 +34,7 @@ func (s *GroupService) requireMember(ctx context.Context, groupID, userID string
 func (s *GroupService) requireOwner(ctx context.Context, groupID, userID string) (*domain.Group, error) {
 	group, err := s.Groups.GetByID(ctx, groupID)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	if group.OwnerID != userID {
 		return nil, domain.ErrForbidden
@@ -66,7 +66,7 @@ func (s *GroupService) CreateGroup(ctx context.Context, userID string, input app
 
 	if err := s.Groups.Create(ctx, group); err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	membership := &domain.Membership{
@@ -79,7 +79,7 @@ func (s *GroupService) CreateGroup(ctx context.Context, userID string, input app
 
 	if err := s.Members.Add(ctx, membership); err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	return group, nil
@@ -104,13 +104,13 @@ func (s *GroupService) GetGroup(ctx context.Context, userID, groupID string) (*d
 
 	if err := s.requireMember(ctx, groupID, userID); err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	group, err := s.Groups.GetByID(ctx, groupID)
 	if err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	return group, nil
@@ -127,12 +127,12 @@ func (s *GroupService) UpdateGroup(ctx context.Context, userID, groupID string, 
 	group, err := s.requireOwner(ctx, groupID, userID)
 	if err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	if err := s.Groups.UpdateName(ctx, groupID, input.Name); err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	group.Name = input.Name
@@ -172,17 +172,17 @@ func (s *GroupService) TransferOwnership(ctx context.Context, userID string, inp
 	group, err := s.requireOwner(ctx, input.GroupID, userID)
 	if err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	if _, err := s.Members.GetRole(ctx, input.GroupID, input.NewOwnerID); err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	if err := s.Groups.UpdateOwner(ctx, input.GroupID, input.NewOwnerID); err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	_ = s.Members.UpdateRole(ctx, input.GroupID, userID, "member")
@@ -199,12 +199,12 @@ func (s *GroupService) RevokeInvite(ctx context.Context, userID, inviteID string
 	invite, err := s.Invites.GetByID(ctx, inviteID)
 	if err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	if _, err := s.requireOwner(ctx, invite.GroupID, userID); err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	if invite.Status == domain.InviteAccepted {
@@ -217,7 +217,7 @@ func (s *GroupService) RevokeInvite(ctx context.Context, userID, inviteID string
 	updated, err := s.Invites.UpdateStatus(ctx, invite.ID, domain.InviteExpired, time.Now())
 	if err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	return updated, nil
@@ -230,12 +230,12 @@ func (s *GroupService) ResendInvite(ctx context.Context, userID, inviteID string
 	invite, err := s.Invites.GetByID(ctx, inviteID)
 	if err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	if _, err := s.requireOwner(ctx, invite.GroupID, userID); err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	if invite.Status == domain.InviteAccepted {
@@ -248,14 +248,14 @@ func (s *GroupService) ResendInvite(ctx context.Context, userID, inviteID string
 	rawToken, err := generateRandomToken()
 	if err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	expiresAt := time.Now().Add(s.InviteTTL)
 	updated, err := s.Invites.Resend(ctx, invite.ID, security.HashToken(rawToken), expiresAt)
 	if err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	updated.Token = rawToken
@@ -273,12 +273,12 @@ func (s *GroupService) ExpireInvite(ctx context.Context, userID, inviteID string
 	invite, err := s.Invites.GetByID(ctx, inviteID)
 	if err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	if _, err := s.requireOwner(ctx, invite.GroupID, userID); err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	if invite.Status == domain.InviteAccepted {
@@ -291,7 +291,7 @@ func (s *GroupService) ExpireInvite(ctx context.Context, userID, inviteID string
 	updated, err := s.Invites.UpdateStatus(ctx, invite.ID, domain.InviteExpired, time.Now())
 	if err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	return updated, nil
@@ -370,13 +370,13 @@ func (s *GroupService) CreateInvite(ctx context.Context, userID string, input ap
 
 	if _, err := s.requireOwner(ctx, input.GroupID, userID); err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	user, err := s.Users.GetByID(ctx, userID)
 	if err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 	if strings.EqualFold(user.Email, input.Email) {
 		return nil, domain.ErrInviteSelf
@@ -385,7 +385,7 @@ func (s *GroupService) CreateInvite(ctx context.Context, userID string, input ap
 	rawToken, err := generateRandomToken()
 	if err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	invite := &domain.Invite{
@@ -401,7 +401,7 @@ func (s *GroupService) CreateInvite(ctx context.Context, userID string, input ap
 
 	if err := s.Invites.Create(ctx, invite); err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	if s.Notifier != nil {
@@ -466,7 +466,7 @@ func (s *GroupService) AcceptInvite(ctx context.Context, userID string, input ap
 		if err == domain.ErrNotFound {
 			return nil, domain.ErrInvalidInput
 		}
-		return nil, 0, err
+		return nil, err
 	}
 
 	if invite.Status == domain.InviteAccepted {
@@ -479,7 +479,7 @@ func (s *GroupService) AcceptInvite(ctx context.Context, userID string, input ap
 	user, err := s.Users.GetByID(ctx, userID)
 	if err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 	if !strings.EqualFold(user.Email, invite.Email) {
 		return nil, domain.ErrInvalidInput
@@ -494,14 +494,14 @@ func (s *GroupService) AcceptInvite(ctx context.Context, userID string, input ap
 	}
 	if err := s.Members.Add(ctx, membership); err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	acceptedAt := time.Now()
 	updated, err := s.Invites.MarkAccepted(ctx, invite.ID, acceptedAt)
 	if err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	updated.Token = ""
@@ -523,7 +523,7 @@ func (s *GroupService) AcceptInviteByID(ctx context.Context, userID string, inpu
 	invite, err := s.Invites.GetByID(ctx, input.InviteID)
 	if err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 	if invite.TokenHash != security.HashToken(token) {
 		return nil, domain.ErrInvalidInput
@@ -542,7 +542,7 @@ func (s *GroupService) AcceptInviteByID(ctx context.Context, userID string, inpu
 	user, err := s.Users.GetByID(ctx, userID)
 	if err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 	if !strings.EqualFold(user.Email, invite.Email) {
 		return nil, domain.ErrInvalidInput
@@ -557,14 +557,14 @@ func (s *GroupService) AcceptInviteByID(ctx context.Context, userID string, inpu
 	}
 	if err := s.Members.Add(ctx, membership); err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	acceptedAt := time.Now()
 	updated, err := s.Invites.MarkAccepted(ctx, invite.ID, acceptedAt)
 	if err != nil {
 		recordSpanError(span, err)
-		return nil, 0, err
+		return nil, err
 	}
 
 	updated.Token = ""
