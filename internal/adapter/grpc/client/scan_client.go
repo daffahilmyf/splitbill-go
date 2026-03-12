@@ -7,6 +7,7 @@ import (
 
 	grpcadapter "github.com/daffahilmyf/split-bill-go/internal/adapter/grpc"
 	splitbillv1 "github.com/daffahilmyf/split-bill-go/internal/adapter/grpc/gen/proto/splitbill/v1"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -27,7 +28,10 @@ func NewScanClient(addr string, token string, logger *zap.Logger) (*ScanClient, 
 	conn, err := grpc.Dial(
 		addr,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
-		grpc.WithUnaryInterceptor(grpcadapter.ClientLoggingInterceptor(logger)),
+		grpc.WithChainUnaryInterceptor(
+			otelgrpc.UnaryClientInterceptor(),
+			grpcadapter.ClientLoggingInterceptor(logger),
+		),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("dial grpc: %w", err)

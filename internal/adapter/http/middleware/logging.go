@@ -17,13 +17,6 @@ func Logging(logger *zap.Logger) gin.HandlerFunc {
 
 	return func(c *gin.Context) {
 		start := time.Now()
-		c.Next()
-
-		latency := time.Since(start)
-		status := c.Writer.Status()
-		method := c.Request.Method
-		path := logging.RedactPII(c.Request.URL.Path)
-		clientIP := c.ClientIP()
 
 		requestID, _ := c.Get("request_id")
 		if rid, ok := requestID.(string); ok && rid != "" {
@@ -47,6 +40,14 @@ func Logging(logger *zap.Logger) gin.HandlerFunc {
 		)
 		c.Set("logger", reqLogger)
 		c.Request = c.Request.WithContext(logging.WithLogger(c.Request.Context(), reqLogger))
+
+		c.Next()
+
+		latency := time.Since(start)
+		status := c.Writer.Status()
+		method := c.Request.Method
+		path := logging.RedactPII(c.Request.URL.Path)
+		clientIP := c.ClientIP()
 
 		if len(c.Errors) > 0 {
 			errMsg := logging.RedactPII(c.Errors[0].Error())
