@@ -19,15 +19,15 @@ func NewGroupHandler(uc app.GroupUsecase) *GroupHandler {
 }
 
 type CreateGroupRequest struct {
-	Name string `json:"name" validate:"required" example:"Trip Bali"`
+	Name string `json:"name" validate:"required,min=1,max=100" example:"Trip Bali"`
 }
 
 type AddMemberRequest struct {
-	UserID string `json:"user_id" validate:"required" example:"usr_123"`
+	UserID string `json:"user_id" validate:"required,uuid4" example:"usr_123"`
 }
 
 type CreateInviteRequest struct {
-	Email string `json:"email" validate:"required,email" example:"user@example.com"`
+	Email string `json:"email" validate:"required,email,max=254" example:"user@example.com"`
 }
 
 // CreateGroup godoc
@@ -126,6 +126,10 @@ func (h *GroupHandler) GetGroup(c *gin.Context) {
 	}
 
 	groupID := c.Param("id")
+	if !validateUUIDParam(c, "group_id", groupID) {
+		return
+	}
+
 	group, err := h.uc.GetGroup(c.Request.Context(), userID, groupID)
 	if err != nil {
 		writeError(c, err)
@@ -156,6 +160,11 @@ func (h *GroupHandler) AddMember(c *gin.Context) {
 		return
 	}
 
+	groupID := c.Param("id")
+	if !validateUUIDParam(c, "group_id", groupID) {
+		return
+	}
+
 	var req AddMemberRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		writeBindError(c)
@@ -166,7 +175,7 @@ func (h *GroupHandler) AddMember(c *gin.Context) {
 		return
 	}
 
-	if err := h.uc.AddMember(c.Request.Context(), userID, app.AddMemberInput{GroupID: c.Param("id"), UserID: req.UserID}); err != nil {
+	if err := h.uc.AddMember(c.Request.Context(), userID, app.AddMemberInput{GroupID: groupID, UserID: req.UserID}); err != nil {
 		writeError(c, err)
 		return
 	}
@@ -195,12 +204,17 @@ func (h *GroupHandler) ListMembers(c *gin.Context) {
 		return
 	}
 
+	groupID := c.Param("id")
+	if !validateUUIDParam(c, "group_id", groupID) {
+		return
+	}
+
 	params, ok := parsePagination(c)
 	if !ok {
 		return
 	}
 
-	members, total, err := h.uc.ListMembers(c.Request.Context(), userID, c.Param("id"), app.Pagination{Limit: params.Limit, Offset: params.Offset})
+	members, total, err := h.uc.ListMembers(c.Request.Context(), userID, groupID, app.Pagination{Limit: params.Limit, Offset: params.Offset})
 	if err != nil {
 		writeError(c, err)
 		return
@@ -236,6 +250,11 @@ func (h *GroupHandler) CreateInvite(c *gin.Context) {
 		return
 	}
 
+	groupID := c.Param("id")
+	if !validateUUIDParam(c, "group_id", groupID) {
+		return
+	}
+
 	var req CreateInviteRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		writeBindError(c)
@@ -246,7 +265,7 @@ func (h *GroupHandler) CreateInvite(c *gin.Context) {
 		return
 	}
 
-	invite, err := h.uc.CreateInvite(c.Request.Context(), userID, app.CreateInviteInput{GroupID: c.Param("id"), Email: req.Email})
+	invite, err := h.uc.CreateInvite(c.Request.Context(), userID, app.CreateInviteInput{GroupID: groupID, Email: req.Email})
 	if err != nil {
 		writeError(c, err)
 		return

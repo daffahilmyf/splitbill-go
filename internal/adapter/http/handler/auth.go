@@ -19,18 +19,18 @@ func NewAuthHandler(uc app.AuthUsecase) *AuthHandler {
 }
 
 type RegisterRequest struct {
-	Email       string `json:"email" validate:"required,email" example:"user@example.com"`
-	Password    string `json:"password" validate:"required,min=8" example:"strongpassword"`
-	DisplayName string `json:"display_name" validate:"required" example:"Daffa"`
+	Email       string `json:"email" validate:"required,email,max=254" example:"user@example.com"`
+	Password    string `json:"password" validate:"required,min=8,max=72" example:"strongpassword"`
+	DisplayName string `json:"display_name" validate:"required,min=1,max=64" example:"Daffa"`
 }
 
 type LoginRequest struct {
-	Email    string `json:"email" validate:"required,email" example:"user@example.com"`
-	Password string `json:"password" validate:"required" example:"strongpassword"`
+	Email    string `json:"email" validate:"required,email,max=254" example:"user@example.com"`
+	Password string `json:"password" validate:"required,min=8,max=72" example:"strongpassword"`
 }
 
 type RefreshRequest struct {
-	RefreshToken string `json:"refresh_token" validate:"required" example:"refresh_token"`
+	RefreshToken string `json:"refresh_token" validate:"required,min=16" example:"refresh_token"`
 }
 
 // Register godoc
@@ -39,6 +39,7 @@ type RefreshRequest struct {
 // @Tags auth
 // @Accept json
 // @Produce json
+// @Param Idempotency-Key header string false "Idempotency key"
 // @Param request body RegisterRequest true "register payload"
 // @Success 201 {object} AuthResponseEnvelope
 // @Failure 400 {object} ErrorEnvelopeModel

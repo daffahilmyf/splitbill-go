@@ -19,9 +19,9 @@ func NewScanHandler(uc app.ScanUsecase) *ScanHandler {
 }
 
 type CreateScanRequest struct {
-	Filename   string `json:"filename" validate:"required" example:"receipt.png"`
-	SizeBytes  int64  `json:"size_bytes" validate:"required" example:"204800"`
-	WebhookURL string `json:"webhook_url" example:""`
+	Filename   string `json:"filename" validate:"required,min=1,max=255" example:"receipt.png"`
+	SizeBytes  int64  `json:"size_bytes" validate:"required,gt=0" example:"204800"`
+	WebhookURL string `json:"webhook_url" validate:"omitempty,url" example:""`
 }
 
 // CreateScan godoc
@@ -88,7 +88,12 @@ func (h *ScanHandler) FinalizeScan(c *gin.Context) {
 		return
 	}
 
-	if err := h.uc.FinalizeScan(c.Request.Context(), userID, c.Param("id")); err != nil {
+	scanID := c.Param("id")
+	if !validateUUIDParam(c, "scan_id", scanID) {
+		return
+	}
+
+	if err := h.uc.FinalizeScan(c.Request.Context(), userID, scanID); err != nil {
 		writeError(c, err)
 		return
 	}
@@ -114,7 +119,12 @@ func (h *ScanHandler) GetScan(c *gin.Context) {
 		return
 	}
 
-	scan, result, items, err := h.uc.GetScan(c.Request.Context(), userID, c.Param("id"))
+	scanID := c.Param("id")
+	if !validateUUIDParam(c, "scan_id", scanID) {
+		return
+	}
+
+	scan, result, items, err := h.uc.GetScan(c.Request.Context(), userID, scanID)
 	if err != nil {
 		writeError(c, err)
 		return
@@ -148,12 +158,17 @@ func (h *ScanHandler) ListScanItems(c *gin.Context) {
 		return
 	}
 
+	scanID := c.Param("id")
+	if !validateUUIDParam(c, "scan_id", scanID) {
+		return
+	}
+
 	params, ok := parsePagination(c)
 	if !ok {
 		return
 	}
 
-	items, total, err := h.uc.ListScanItems(c.Request.Context(), userID, c.Param("id"), app.Pagination{Limit: params.Limit, Offset: params.Offset})
+	items, total, err := h.uc.ListScanItems(c.Request.Context(), userID, scanID, app.Pagination{Limit: params.Limit, Offset: params.Offset})
 	if err != nil {
 		writeError(c, err)
 		return

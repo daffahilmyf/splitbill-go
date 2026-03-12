@@ -8,6 +8,7 @@ import (
 	"github.com/daffahilmyf/split-bill-go/internal/domain"
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
+	"github.com/google/uuid"
 )
 
 const (
@@ -66,6 +67,19 @@ func writeDataWithMeta(c *gin.Context, status int, data any, meta *Meta) {
 func writeErrorResponse(c *gin.Context, status int, code, message string, details any) {
 	meta := metaWithRequestID(c, nil)
 	c.JSON(status, ErrorEnvelope{Error: APIError{Code: code, Message: message, Details: details}, Meta: meta})
+}
+
+func writeFieldError(c *gin.Context, field, rule, param string) {
+	detail := ValidationErrorDetail{Field: field, Rule: rule, Param: param}
+	writeErrorResponse(c, http.StatusBadRequest, "invalid_input", "invalid payload", []ValidationErrorDetail{detail})
+}
+
+func validateUUIDParam(c *gin.Context, field, value string) bool {
+	if _, err := uuid.Parse(value); err != nil {
+		writeFieldError(c, field, "uuid", "")
+		return false
+	}
+	return true
 }
 
 func parsePagination(c *gin.Context) (PaginationParams, bool) {

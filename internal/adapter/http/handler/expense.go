@@ -19,16 +19,16 @@ func NewExpenseHandler(uc app.ExpenseUsecase) *ExpenseHandler {
 }
 
 type CreateExpenseRequest struct {
-	PaidByUser  string               `json:"paid_by_user" validate:"required" example:"usr_123"`
-	AmountCents int64                `json:"amount_cents" validate:"required" example:"120000"`
-	Description string               `json:"description" validate:"required" example:"Dinner"`
-	IncurredAt  int64                `json:"incurred_at" validate:"required" example:"1700000000"`
+	PaidByUser  string               `json:"paid_by_user" validate:"required,uuid4" example:"usr_123"`
+	AmountCents int64                `json:"amount_cents" validate:"required,gt=0" example:"120000"`
+	Description string               `json:"description" validate:"required,min=1,max=255" example:"Dinner"`
+	IncurredAt  int64                `json:"incurred_at" validate:"required,gt=0" example:"1700000000"`
 	Splits      []CreateSplitRequest `json:"splits" validate:"required,min=1,dive"`
 }
 
 type CreateSplitRequest struct {
-	UserID      string `json:"user_id" validate:"required" example:"usr_123"`
-	AmountCents int64  `json:"amount_cents" validate:"required" example:"60000"`
+	UserID      string `json:"user_id" validate:"required,uuid4" example:"usr_123"`
+	AmountCents int64  `json:"amount_cents" validate:"required,gt=0" example:"60000"`
 }
 
 // CreateExpense godoc
@@ -53,6 +53,11 @@ func (h *ExpenseHandler) CreateExpense(c *gin.Context) {
 		return
 	}
 
+	groupID := c.Param("id")
+	if !validateUUIDParam(c, "group_id", groupID) {
+		return
+	}
+
 	var req CreateExpenseRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		writeBindError(c)
@@ -69,7 +74,7 @@ func (h *ExpenseHandler) CreateExpense(c *gin.Context) {
 	}
 
 	expense, err := h.uc.CreateExpense(c.Request.Context(), userID, app.CreateExpenseInput{
-		GroupID:     c.Param("id"),
+		GroupID:     groupID,
 		PaidByUser:  req.PaidByUser,
 		AmountCents: req.AmountCents,
 		Description: req.Description,
@@ -105,12 +110,17 @@ func (h *ExpenseHandler) ListExpenses(c *gin.Context) {
 		return
 	}
 
+	groupID := c.Param("id")
+	if !validateUUIDParam(c, "group_id", groupID) {
+		return
+	}
+
 	params, ok := parsePagination(c)
 	if !ok {
 		return
 	}
 
-	expenses, total, err := h.uc.ListExpenses(c.Request.Context(), userID, c.Param("id"), app.Pagination{Limit: params.Limit, Offset: params.Offset})
+	expenses, total, err := h.uc.ListExpenses(c.Request.Context(), userID, groupID, app.Pagination{Limit: params.Limit, Offset: params.Offset})
 	if err != nil {
 		writeError(c, err)
 		return
@@ -145,12 +155,17 @@ func (h *ExpenseHandler) GetBalances(c *gin.Context) {
 		return
 	}
 
+	groupID := c.Param("id")
+	if !validateUUIDParam(c, "group_id", groupID) {
+		return
+	}
+
 	params, ok := parsePagination(c)
 	if !ok {
 		return
 	}
 
-	balances, total, err := h.uc.GetBalances(c.Request.Context(), userID, c.Param("id"), app.Pagination{Limit: params.Limit, Offset: params.Offset})
+	balances, total, err := h.uc.GetBalances(c.Request.Context(), userID, groupID, app.Pagination{Limit: params.Limit, Offset: params.Offset})
 	if err != nil {
 		writeError(c, err)
 		return
