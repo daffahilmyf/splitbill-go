@@ -1,4 +1,4 @@
-﻿# Splitbill Backend
+# Splitbill Backend
 
 ## Requirements
 - Go (per `go.mod`)
@@ -6,13 +6,11 @@
 - Optional: Tesseract + Leptonica (for OCR with `-tags=tesseract`)
 
 ## Quick Start
-1. Start local dependencies:
+1. Start local dependencies (runs migrations automatically):
    - `docker compose up -d`
-2. Run migrations:
-   - `go run ./cmd/splitbill migrate`
-3. Start API:
+2. Start API:
    - `go run ./cmd/splitbill api`
-4. Start worker:
+3. Start worker:
    - `go run ./cmd/splitbill worker`
 
 ## Environment Variables (prefix: `SPLITBILL_`)
