@@ -1,6 +1,7 @@
 ﻿package config
 
 import (
+    "errors"
     "fmt"
     "strings"
 
@@ -8,16 +9,17 @@ import (
 )
 
 type Config struct {
-    Env      string
-    LogLevel string
-    Server   ServerConfig
-    Database DatabaseConfig
-    JWT      JWTConfig
-    NATS     NATSConfig
-    S3       S3Config
-    SMTP     SMTPConfig
-    OCR      OCRConfig
-    Webhook  WebhookConfig
+    Env       string
+    LogLevel  string
+    Server    ServerConfig
+    Database  DatabaseConfig
+    JWT       JWTConfig
+    NATS      NATSConfig
+    S3        S3Config
+    SMTP      SMTPConfig
+    OCR       OCRConfig
+    Webhook   WebhookConfig
+    Telemetry TelemetryConfig
 }
 
 type ServerConfig struct {
@@ -68,6 +70,13 @@ type WebhookConfig struct {
     Secret string
 }
 
+type TelemetryConfig struct {
+    ServiceName     string
+    OTLPEndpoint    string
+    OTLPInsecure    bool
+    MetricsEndpoint string
+}
+
 func Load(path string) (*Config, error) {
     v := viper.New()
     v.SetConfigType("yaml")
@@ -92,6 +101,51 @@ func Load(path string) (*Config, error) {
     return &cfg, nil
 }
 
+func (c *Config) ValidateAPI() error {
+    var errs []string
+    if c.Database.DSN == "" {
+        errs = append(errs, "database.dsn is required")
+    }
+    if c.JWT.PrivateKeyPath == "" || c.JWT.PublicKeyPath == "" {
+        errs = append(errs, "jwt.private_key_path and jwt.public_key_path are required")
+    }
+    if c.S3.Endpoint == "" || c.S3.Bucket == "" {
+        errs = append(errs, "s3.endpoint and s3.bucket are required")
+    }
+    if c.NATS.URL == "" {
+        errs = append(errs, "nats.url is required")
+    }
+    return joinErrs(errs)
+}
+
+func (c *Config) ValidateWorker() error {
+    var errs []string
+    if c.Database.DSN == "" {
+        errs = append(errs, "database.dsn is required")
+    }
+    if c.S3.Endpoint == "" || c.S3.Bucket == "" {
+        errs = append(errs, "s3.endpoint and s3.bucket are required")
+    }
+    if c.NATS.URL == "" {
+        errs = append(errs, "nats.url is required")
+    }
+    return joinErrs(errs)
+}
+
+func (c *Config) ValidateMigrate() error {
+    if c.Database.DSN == "" {
+        return errors.New("database.dsn is required")
+    }
+    return nil
+}
+
+func joinErrs(errs []string) error {
+    if len(errs) == 0 {
+        return nil
+    }
+    return errors.New(strings.Join(errs, "; "))
+}
+
 func setDefaults(v *viper.Viper) {
     v.SetDefault("env", "development")
     v.SetDefault("loglevel", "info")
@@ -111,4 +165,7 @@ func setDefaults(v *viper.Viper) {
     v.SetDefault("smtp.port", 587)
     v.SetDefault("ocr.language", "eng")
     v.SetDefault("webhook.secret", "")
+
+    v.SetDefault("telemetry.service_name", "splitbill")
+    v.SetDefault("telemetry.metrics_endpoint", "/metrics")
 }

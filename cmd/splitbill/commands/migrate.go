@@ -14,6 +14,9 @@ var migrateCmd = &cobra.Command{
     Short: "Run database migrations",
     RunE: func(cmd *cobra.Command, _ []string) error {
         cfg := Config()
+        if err := cfg.ValidateMigrate(); err != nil {
+            return err
+        }
 
         ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
         defer cancel()

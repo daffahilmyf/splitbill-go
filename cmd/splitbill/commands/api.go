@@ -27,6 +27,9 @@ var apiCmd = &cobra.Command{
     Short: "Run the API server",
     RunE: func(cmd *cobra.Command, _ []string) error {
         cfg := Config()
+        if err := cfg.ValidateAPI(); err != nil {
+            return err
+        }
         if cfg.Env != "development" {
             gin.SetMode(gin.ReleaseMode)
         }

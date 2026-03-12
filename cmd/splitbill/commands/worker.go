@@ -22,6 +22,9 @@ var workerCmd = &cobra.Command{
     Short: "Run the background worker",
     RunE: func(cmd *cobra.Command, _ []string) error {
         cfg := Config()
+        if err := cfg.ValidateWorker(); err != nil {
+            return err
+        }
 
         logger, err := logging.New(cfg, "splitbill-worker")
         if err != nil {
