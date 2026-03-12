@@ -1,12 +1,107 @@
 ﻿package commands
 
-import "github.com/spf13/cobra"
+import (
+    "context"
+    "net/http"
+    "os"
+    "os/signal"
+    "syscall"
+    "time"
+
+    authadapter "github.com/daffahilmyf/split-bill-go/internal/adapter/auth"
+    httpadapter "github.com/daffahilmyf/split-bill-go/internal/adapter/http"
+    queue "github.com/daffahilmyf/split-bill-go/internal/adapter/queue/nats"
+    "github.com/daffahilmyf/split-bill-go/internal/adapter/repository/postgres"
+    s3store "github.com/daffahilmyf/split-bill-go/internal/adapter/storage/s3"
+    "github.com/daffahilmyf/split-bill-go/internal/app/service"
+    "github.com/daffahilmyf/split-bill-go/internal/logging"
+    "github.com/daffahilmyf/split-bill-go/internal/security"
+    "github.com/gin-gonic/gin"
+    "github.com/nats-io/nats.go"
+    "github.com/spf13/cobra"
+ )
 
 var apiCmd = &cobra.Command{
     Use:   "api",
     Short: "Run the API server",
     RunE: func(cmd *cobra.Command, _ []string) error {
-        _ = Config()
-        return nil
+        cfg := Config()
+        if cfg.Env != "development" {
+            gin.SetMode(gin.ReleaseMode)
+        }
+
+        logger, err := logging.New(cfg, "splitbill-api")
+        if err != nil {
+            return err
+        }
+        defer logger.Sync()
+
+        ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+        defer cancel()
+
+        db, err := postgres.Open(ctx, cfg.Database.DSN)
+        if err != nil {
+            return err
+        }
+        defer db.Close()
+
+        natsConn, err := nats.Connect(cfg.NATS.URL)
+        if err != nil {
+            return err
+        }
+        defer natsConn.Close()
+
+        store, err := s3store.New(cfg.S3)
+        if err != nil {
+            return err
+        }
+
+        tokenManager, err := security.NewTokenManager(cfg.JWT.PrivateKeyPath, cfg.JWT.PublicKeyPath, cfg.JWT.Issuer, cfg.JWT.Audience, time.Duration(cfg.JWT.AccessTTLMin)*time.Minute)
+        if err != nil {
+            return err
+        }
+
+        users := postgres.NewUserRepo(db)
+        tokens := postgres.NewTokenRepo(db)
+        groups := postgres.NewGroupRepo(db)
+        members := postgres.NewMembershipRepo(db)
+        invites := postgres.NewInviteRepo(db)
+        expenses := postgres.NewExpenseRepo(db)
+        scans := postgres.NewScanRepo(db)
+
+        authSvc := service.NewAuthService(users, tokens, tokenManager)
+        groupSvc := service.NewGroupService(groups, members, invites, nil)
+        expenseSvc := service.NewExpenseService(expenses)
+        scanSvc := service.NewScanService(scans, store, queue.NewPublisher(natsConn), 5*1024*1024)
+
+        router := httpadapter.NewRouter(&httpadapter.Server{
+            Auth:     authSvc,
+            Groups:   groupSvc,
+            Expense:  expenseSvc,
+            Scans:    scanSvc,
+            Logger:   logger,
+            Verifier: &authadapter.Verifier{Manager: tokenManager},
+        })
+
+        server := &http.Server{
+            Addr:         cfg.Server.HTTPAddr,
+            Handler:      router,
+            ReadTimeout:  10 * time.Second,
+            WriteTimeout: 10 * time.Second,
+            IdleTimeout:  60 * time.Second,
+        }
+
+        go func() {
+            _ = server.ListenAndServe()
+        }()
+
+        stop := make(chan os.Signal, 1)
+        signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
+        <-stop
+
+        shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 30*time.Second)
+        defer shutdownCancel()
+
+        return server.Shutdown(shutdownCtx)
     },
 }

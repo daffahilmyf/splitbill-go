@@ -34,10 +34,11 @@ func NewRouter(srv *Server) *gin.Engine {
     v1.POST("/auth/register", authHandler.Register)
     v1.POST("/auth/login", authHandler.Login)
     v1.POST("/auth/refresh", authHandler.Refresh)
-    v1.GET("/me", authHandler.Me)
 
     protected := v1.Group("")
     protected.Use(middleware.Auth(srv.Verifier))
+
+    protected.GET("/me", authHandler.Me)
 
     groupsHandler := handler.NewGroupHandler(srv.Groups)
     protected.POST("/groups", groupsHandler.CreateGroup)
