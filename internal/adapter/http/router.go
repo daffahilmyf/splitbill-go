@@ -5,7 +5,10 @@ import (
     "github.com/daffahilmyf/split-bill-go/internal/adapter/http/middleware"
     "github.com/daffahilmyf/split-bill-go/internal/app"
     "github.com/daffahilmyf/split-bill-go/internal/logging"
+    "github.com/daffahilmyf/split-bill-go/internal/observability"
     "github.com/gin-gonic/gin"
+    "github.com/prometheus/client_golang/prometheus/promhttp"
+    "go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
     "go.uber.org/zap"
 )
 
@@ -21,8 +24,13 @@ type Server struct {
 func NewRouter(srv *Server) *gin.Engine {
     r := gin.New()
     r.Use(gin.Recovery())
+    r.Use(otelgin.Middleware("splitbill-api"))
     r.Use(middleware.RequestID())
     r.Use(middleware.Logging(srv.Logger))
+    r.Use(middleware.Metrics())
+
+    observability.RegisterMetrics()
+    r.GET("/metrics", gin.WrapH(promhttp.Handler()))
 
     health := handler.NewHealthHandler()
     r.GET("/health", health.Health)
