@@ -23,6 +23,14 @@ type CreateGroupRequest struct {
 	Name string `json:"name" validate:"required,min=1,max=100" example:"Trip Bali"`
 }
 
+type UpdateGroupRequest struct {
+	Name string `json:"name" validate:"required,min=1,max=100" example:"Trip Bali"`
+}
+
+type TransferOwnershipRequest struct {
+	NewOwnerID string `json:"new_owner_id" validate:"required,uuid4" example:"usr_123"`
+}
+
 type AddMemberRequest struct {
 	UserID string `json:"user_id" validate:"required,uuid4" example:"usr_123"`
 }
@@ -161,6 +169,276 @@ func (h *GroupHandler) GetGroup(c *gin.Context) {
 // @Failure 404 {object} ErrorEnvelopeModel
 // @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/groups/{id}/members [post]
+
+// UpdateGroup godoc
+// @Summary Update group
+// @Tags groups
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "group id"
+// @Param request body UpdateGroupRequest true "update group payload"
+// @Success 200 {object} GroupResponseEnvelope
+// @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 400 {object} ErrorEnvelopeInvalidJSON
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 403 {object} ErrorEnvelopeModel
+// @Failure 404 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
+// @Router /v1/groups/{id} [patch]
+func (h *GroupHandler) UpdateGroup(c *gin.Context) {
+	userID, ok := middleware.UserID(c)
+	if !ok {
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
+		return
+	}
+
+	groupID := c.Param("id")
+	if !validateUUIDParam(c, "group_id", groupID) {
+		return
+	}
+
+	var req UpdateGroupRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		writeBindError(c)
+		return
+	}
+	if err := h.validate.Struct(req); err != nil {
+		writeValidationError(c, err)
+		return
+	}
+
+	group, err := h.uc.UpdateGroup(c.Request.Context(), userID, groupID, app.UpdateGroupInput{Name: req.Name})
+	if err != nil {
+		writeError(c, err)
+		return
+	}
+
+	writeData(c, http.StatusOK, toGroupResponse(*group))
+}
+
+// LeaveGroup godoc
+// @Summary Leave group
+// @Tags groups
+// @Security BearerAuth
+// @Param id path string true "group id"
+// @Success 204
+// @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 409 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
+// @Router /v1/groups/{id}/leave [post]
+func (h *GroupHandler) LeaveGroup(c *gin.Context) {
+	userID, ok := middleware.UserID(c)
+	if !ok {
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
+		return
+	}
+
+	groupID := c.Param("id")
+	if !validateUUIDParam(c, "group_id", groupID) {
+		return
+	}
+
+	if err := h.uc.LeaveGroup(c.Request.Context(), userID, groupID); err != nil {
+		writeError(c, err)
+		return
+	}
+
+	c.Status(http.StatusNoContent)
+}
+
+// RemoveMember godoc
+// @Summary Remove group member
+// @Tags groups
+// @Security BearerAuth
+// @Param id path string true "group id"
+// @Param user_id path string true "user id"
+// @Success 204
+// @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 403 {object} ErrorEnvelopeModel
+// @Failure 404 {object} ErrorEnvelopeModel
+// @Failure 409 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
+// @Router /v1/groups/{id}/members/{user_id} [delete]
+func (h *GroupHandler) RemoveMember(c *gin.Context) {
+	userID, ok := middleware.UserID(c)
+	if !ok {
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
+		return
+	}
+
+	groupID := c.Param("id")
+	if !validateUUIDParam(c, "group_id", groupID) {
+		return
+	}
+
+	memberID := c.Param("user_id")
+	if !validateUUIDParam(c, "user_id", memberID) {
+		return
+	}
+
+	if err := h.uc.RemoveMember(c.Request.Context(), userID, app.RemoveMemberInput{GroupID: groupID, UserID: memberID}); err != nil {
+		writeError(c, err)
+		return
+	}
+
+	c.Status(http.StatusNoContent)
+}
+
+// TransferOwnership godoc
+// @Summary Transfer group ownership
+// @Tags groups
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "group id"
+// @Param request body TransferOwnershipRequest true "transfer ownership payload"
+// @Success 200 {object} GroupResponseEnvelope
+// @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 400 {object} ErrorEnvelopeInvalidJSON
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 403 {object} ErrorEnvelopeModel
+// @Failure 404 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
+// @Router /v1/groups/{id}/transfer-ownership [post]
+func (h *GroupHandler) TransferOwnership(c *gin.Context) {
+	userID, ok := middleware.UserID(c)
+	if !ok {
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
+		return
+	}
+
+	groupID := c.Param("id")
+	if !validateUUIDParam(c, "group_id", groupID) {
+		return
+	}
+
+	var req TransferOwnershipRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		writeBindError(c)
+		return
+	}
+	if err := h.validate.Struct(req); err != nil {
+		writeValidationError(c, err)
+		return
+	}
+
+	group, err := h.uc.TransferOwnership(c.Request.Context(), userID, app.TransferOwnershipInput{GroupID: groupID, NewOwnerID: req.NewOwnerID})
+	if err != nil {
+		writeError(c, err)
+		return
+	}
+
+	writeData(c, http.StatusOK, toGroupResponse(*group))
+}
+
+// RevokeInvite godoc
+// @Summary Revoke invite
+// @Tags groups
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "invite id"
+// @Success 200 {object} InviteResponseEnvelope
+// @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 403 {object} ErrorEnvelopeModel
+// @Failure 404 {object} ErrorEnvelopeModel
+// @Failure 409 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
+// @Router /v1/invites/{id}/revoke [post]
+func (h *GroupHandler) RevokeInvite(c *gin.Context) {
+	userID, ok := middleware.UserID(c)
+	if !ok {
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
+		return
+	}
+
+	inviteID := c.Param("id")
+	if !validateUUIDParam(c, "invite_id", inviteID) {
+		return
+	}
+
+	invite, err := h.uc.RevokeInvite(c.Request.Context(), userID, inviteID)
+	if err != nil {
+		writeError(c, err)
+		return
+	}
+
+	writeData(c, http.StatusOK, toInviteResponse(*invite))
+}
+
+// ResendInvite godoc
+// @Summary Resend invite
+// @Tags groups
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "invite id"
+// @Success 200 {object} InviteResponseEnvelope
+// @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 403 {object} ErrorEnvelopeModel
+// @Failure 404 {object} ErrorEnvelopeModel
+// @Failure 409 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
+// @Router /v1/invites/{id}/resend [post]
+func (h *GroupHandler) ResendInvite(c *gin.Context) {
+	userID, ok := middleware.UserID(c)
+	if !ok {
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
+		return
+	}
+
+	inviteID := c.Param("id")
+	if !validateUUIDParam(c, "invite_id", inviteID) {
+		return
+	}
+
+	invite, err := h.uc.ResendInvite(c.Request.Context(), userID, inviteID)
+	if err != nil {
+		writeError(c, err)
+		return
+	}
+
+	writeData(c, http.StatusOK, toInviteResponse(*invite))
+}
+
+// ExpireInvite godoc
+// @Summary Expire invite
+// @Tags groups
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "invite id"
+// @Success 200 {object} InviteResponseEnvelope
+// @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 403 {object} ErrorEnvelopeModel
+// @Failure 404 {object} ErrorEnvelopeModel
+// @Failure 409 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
+// @Router /v1/invites/{id}/expire [post]
+func (h *GroupHandler) ExpireInvite(c *gin.Context) {
+	userID, ok := middleware.UserID(c)
+	if !ok {
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
+		return
+	}
+
+	inviteID := c.Param("id")
+	if !validateUUIDParam(c, "invite_id", inviteID) {
+		return
+	}
+
+	invite, err := h.uc.ExpireInvite(c.Request.Context(), userID, inviteID)
+	if err != nil {
+		writeError(c, err)
+		return
+	}
+
+	writeData(c, http.StatusOK, toInviteResponse(*invite))
+}
+
 func (h *GroupHandler) AddMember(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {

@@ -37,14 +37,6 @@ definitions:
     required:
     - token
     type: object
-  handler.AddMemberRequest:
-    properties:
-      user_id:
-        example: usr_123
-        type: string
-    required:
-    - user_id
-    type: object
   handler.AuthResponse:
     properties:
       access_token:
@@ -185,6 +177,25 @@ definitions:
     - description
     - items
     - paid_by_user
+    type: object
+  handler.CreatePaymentRequest:
+    properties:
+      amount_cents:
+        example: 5000
+        type: integer
+      paid_at:
+        example: 1700000000
+        type: integer
+      payee_id:
+        example: usr_456
+        type: string
+      payer_id:
+        example: usr_123
+        type: string
+    required:
+    - amount_cents
+    - payee_id
+    - payer_id
     type: object
   handler.CreateScanRequest:
     properties:
@@ -456,6 +467,45 @@ definitions:
         example: 100
         type: integer
     type: object
+  handler.PaymentListEnvelope:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/handler.PaymentResponse'
+        type: array
+      meta:
+        $ref: '#/definitions/handler.MetaModel'
+    type: object
+  handler.PaymentResponse:
+    properties:
+      amount:
+        $ref: '#/definitions/handler.MoneyResponse'
+      created_at:
+        example: "2026-03-12T04:00:00Z"
+        type: string
+      group_id:
+        example: grp_123
+        type: string
+      id:
+        example: pay_123
+        type: string
+      paid_at:
+        example: "2026-03-12T04:00:00Z"
+        type: string
+      payee_id:
+        example: usr_456
+        type: string
+      payer_id:
+        example: usr_123
+        type: string
+    type: object
+  handler.PaymentResponseEnvelope:
+    properties:
+      data:
+        $ref: '#/definitions/handler.PaymentResponse'
+      meta:
+        $ref: '#/definitions/handler.MetaModel'
+    type: object
   handler.RefreshRequest:
     properties:
       refresh_token:
@@ -614,6 +664,24 @@ definitions:
       user_id:
         example: usr_123
         type: string
+    type: object
+  handler.TransferOwnershipRequest:
+    properties:
+      new_owner_id:
+        example: usr_123
+        type: string
+    required:
+    - new_owner_id
+    type: object
+  handler.UpdateGroupRequest:
+    properties:
+      name:
+        example: Trip Bali
+        maxLength: 100
+        minLength: 1
+        type: string
+    required:
+    - name
     type: object
 info:
   contact: {}
@@ -872,6 +940,53 @@ paths:
       summary: Get group
       tags:
       - groups
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: group id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: update group payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.UpdateGroupRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.GroupResponseEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeInvalidJSON'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+      security:
+      - BearerAuth: []
+      summary: Update group
+      tags:
+      - groups
   /v1/groups/{id}/balances:
     get:
       parameters:
@@ -1005,6 +1120,95 @@ paths:
       security:
       - BearerAuth: []
       summary: Create expense
+      tags:
+      - expenses
+  /v1/groups/{id}/expenses/{expense_id}:
+    delete:
+      parameters:
+      - description: group id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: expense id
+        in: path
+        name: expense_id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+      security:
+      - BearerAuth: []
+      summary: Delete expense
+      tags:
+      - expenses
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Idempotency key
+        in: header
+        name: Idempotency-Key
+        type: string
+      - description: group id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: expense id
+        in: path
+        name: expense_id
+        required: true
+        type: string
+      - description: update expense payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.CreateExpenseRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.ExpenseResponseEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeInvalidJSON'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+      security:
+      - BearerAuth: []
+      summary: Update expense
       tags:
       - expenses
   /v1/groups/{id}/expenses/itemized:
@@ -1146,6 +1350,38 @@ paths:
       summary: Create invite
       tags:
       - groups
+  /v1/groups/{id}/leave:
+    post:
+      parameters:
+      - description: group id
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+      security:
+      - BearerAuth: []
+      summary: Leave group
+      tags:
+      - groups
   /v1/groups/{id}/members:
     get:
       parameters:
@@ -1190,6 +1426,95 @@ paths:
       summary: List group members
       tags:
       - groups
+  /v1/groups/{id}/members/{user_id}:
+    delete:
+      parameters:
+      - description: group id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: user id
+        in: path
+        name: user_id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+      security:
+      - BearerAuth: []
+      summary: Remove group member
+      tags:
+      - groups
+  /v1/groups/{id}/payments:
+    get:
+      parameters:
+      - description: group id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: page size
+        in: query
+        name: limit
+        type: integer
+      - description: offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.PaymentListEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+      security:
+      - BearerAuth: []
+      summary: List payments
+      tags:
+      - expenses
     post:
       consumes:
       - application/json
@@ -1203,15 +1528,19 @@ paths:
         name: id
         required: true
         type: string
-      - description: add member payload
+      - description: create payment payload
         in: body
         name: request
         required: true
         schema:
-          $ref: '#/definitions/handler.AddMemberRequest'
+          $ref: '#/definitions/handler.CreatePaymentRequest'
+      produces:
+      - application/json
       responses:
-        "204":
-          description: No Content
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.PaymentResponseEnvelope'
         "400":
           description: Bad Request
           schema:
@@ -1230,7 +1559,55 @@ paths:
             $ref: '#/definitions/handler.ErrorEnvelopeModel'
       security:
       - BearerAuth: []
-      summary: Add group member
+      summary: Create payment
+      tags:
+      - expenses
+  /v1/groups/{id}/transfer-ownership:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: group id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: transfer ownership payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.TransferOwnershipRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.GroupResponseEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeInvalidJSON'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+      security:
+      - BearerAuth: []
+      summary: Transfer group ownership
       tags:
       - groups
   /v1/invites/{id}/accept:
@@ -1275,6 +1652,138 @@ paths:
       security:
       - BearerAuth: []
       summary: Accept invite by id
+      tags:
+      - groups
+  /v1/invites/{id}/expire:
+    post:
+      parameters:
+      - description: invite id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.InviteResponseEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+      security:
+      - BearerAuth: []
+      summary: Expire invite
+      tags:
+      - groups
+  /v1/invites/{id}/resend:
+    post:
+      parameters:
+      - description: invite id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.InviteResponseEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+      security:
+      - BearerAuth: []
+      summary: Resend invite
+      tags:
+      - groups
+  /v1/invites/{id}/revoke:
+    post:
+      parameters:
+      - description: invite id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.InviteResponseEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+      security:
+      - BearerAuth: []
+      summary: Revoke invite
       tags:
       - groups
   /v1/invites/accept:

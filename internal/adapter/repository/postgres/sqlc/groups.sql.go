@@ -77,6 +77,21 @@ func (q *Queries) CreateGroup(ctx context.Context, arg CreateGroupParams) error 
 	return err
 }
 
+const deleteGroupMember = `-- name: DeleteGroupMember :exec
+DELETE FROM group_members
+WHERE group_id = $1 AND user_id = $2
+`
+
+type DeleteGroupMemberParams struct {
+	GroupID uuid.UUID
+	UserID  uuid.UUID
+}
+
+func (q *Queries) DeleteGroupMember(ctx context.Context, arg DeleteGroupMemberParams) error {
+	_, err := q.db.ExecContext(ctx, deleteGroupMember, arg.GroupID, arg.UserID)
+	return err
+}
+
 const getGroupByID = `-- name: GetGroupByID :one
 SELECT id, name, owner_id, created_at
 FROM groups
@@ -93,6 +108,24 @@ func (q *Queries) GetGroupByID(ctx context.Context, id uuid.UUID) (Group, error)
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const getGroupMemberRole = `-- name: GetGroupMemberRole :one
+SELECT role
+FROM group_members
+WHERE group_id = $1 AND user_id = $2
+`
+
+type GetGroupMemberRoleParams struct {
+	GroupID uuid.UUID
+	UserID  uuid.UUID
+}
+
+func (q *Queries) GetGroupMemberRole(ctx context.Context, arg GetGroupMemberRoleParams) (string, error) {
+	row := q.db.QueryRowContext(ctx, getGroupMemberRole, arg.GroupID, arg.UserID)
+	var role string
+	err := row.Scan(&role)
+	return role, err
 }
 
 const listGroupMembers = `-- name: ListGroupMembers :many
@@ -251,4 +284,53 @@ func (q *Queries) ListGroupsByUserPaginated(ctx context.Context, arg ListGroupsB
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateGroupMemberRole = `-- name: UpdateGroupMemberRole :exec
+UPDATE group_members
+SET role = $3
+WHERE group_id = $1 AND user_id = $2
+`
+
+type UpdateGroupMemberRoleParams struct {
+	GroupID uuid.UUID
+	UserID  uuid.UUID
+	Role    string
+}
+
+func (q *Queries) UpdateGroupMemberRole(ctx context.Context, arg UpdateGroupMemberRoleParams) error {
+	_, err := q.db.ExecContext(ctx, updateGroupMemberRole, arg.GroupID, arg.UserID, arg.Role)
+	return err
+}
+
+const updateGroupName = `-- name: UpdateGroupName :exec
+UPDATE groups
+SET name = $2
+WHERE id = $1
+`
+
+type UpdateGroupNameParams struct {
+	ID   uuid.UUID
+	Name string
+}
+
+func (q *Queries) UpdateGroupName(ctx context.Context, arg UpdateGroupNameParams) error {
+	_, err := q.db.ExecContext(ctx, updateGroupName, arg.ID, arg.Name)
+	return err
+}
+
+const updateGroupOwner = `-- name: UpdateGroupOwner :exec
+UPDATE groups
+SET owner_id = $2
+WHERE id = $1
+`
+
+type UpdateGroupOwnerParams struct {
+	ID      uuid.UUID
+	OwnerID uuid.UUID
+}
+
+func (q *Queries) UpdateGroupOwner(ctx context.Context, arg UpdateGroupOwnerParams) error {
+	_, err := q.db.ExecContext(ctx, updateGroupOwner, arg.ID, arg.OwnerID)
+	return err
 }

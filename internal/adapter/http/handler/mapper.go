@@ -84,6 +84,18 @@ func toExpenseResponse(e domain.Expense) ExpenseResponse {
 	}
 }
 
+func toPaymentResponse(p domain.Payment) PaymentResponse {
+	return PaymentResponse{
+		ID:        p.ID,
+		GroupID:   p.GroupID,
+		PayerID:   p.PayerID,
+		PayeeID:   p.PayeeID,
+		Amount:    toMoneyResponse(p.Amount),
+		PaidAt:    formatTime(p.PaidAt),
+		CreatedAt: formatTime(p.CreatedAt),
+	}
+}
+
 func toBalanceResponse(b app.Balance) BalanceResponse {
 	return BalanceResponse{
 		UserID: b.UserID,

@@ -71,6 +71,89 @@ func (r *ExpenseRepo) Create(ctx context.Context, expense *domain.Expense) error
 	return nil
 }
 
+func (r *ExpenseRepo) Update(ctx context.Context, expense *domain.Expense) error {
+	id, err := uuid.Parse(expense.ID)
+	if err != nil {
+		return domain.ErrInvalidInput
+	}
+	paidBy, err := uuid.Parse(expense.PaidByUser)
+	if err != nil {
+		return domain.ErrInvalidInput
+	}
+
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		_ = tx.Rollback()
+	}()
+
+	qtx := r.q.WithTx(tx)
+
+	if err := qtx.UpdateExpense(ctx, sqlc.UpdateExpenseParams{
+		ID:          id,
+		PaidByUser:  paidBy,
+		AmountCents: expense.Amount.Amount,
+		Description: expense.Description,
+		IncurredAt:  expense.IncurredAt,
+	}); err != nil {
+		return err
+	}
+
+	if err := qtx.DeleteExpenseSplitsByExpense(ctx, id); err != nil {
+		return err
+	}
+
+	for _, split := range expense.Splits {
+		splitID, err := uuid.Parse(split.ID)
+		if err != nil {
+			return domain.ErrInvalidInput
+		}
+		userID, err := uuid.Parse(split.UserID)
+		if err != nil {
+			return domain.ErrInvalidInput
+		}
+
+		if err := qtx.CreateExpenseSplit(ctx, sqlc.CreateExpenseSplitParams{
+			ID:          splitID,
+			ExpenseID:   id,
+			UserID:      userID,
+			AmountCents: split.Amount.Amount,
+		}); err != nil {
+			return err
+		}
+	}
+
+	return tx.Commit()
+}
+
+func (r *ExpenseRepo) Delete(ctx context.Context, expenseID string) error {
+	id, err := uuid.Parse(expenseID)
+	if err != nil {
+		return domain.ErrInvalidInput
+	}
+
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		_ = tx.Rollback()
+	}()
+
+	qtx := r.q.WithTx(tx)
+
+	if err := qtx.DeleteExpenseSplitsByExpense(ctx, id); err != nil {
+		return err
+	}
+
+	if err := qtx.DeleteExpense(ctx, id); err != nil {
+		return err
+	}
+
+	return tx.Commit()
+}
 func (r *ExpenseRepo) ListByGroup(ctx context.Context, groupID string, pagination app.Pagination) ([]domain.Expense, int, error) {
 	gid, err := uuid.Parse(groupID)
 	if err != nil {
@@ -163,6 +246,70 @@ func (r *ExpenseRepo) ListBalancesByGroup(ctx context.Context, groupID string, p
 	}
 
 	return balances, int(total), nil
+}
+
+func (r *ExpenseRepo) CreatePayment(ctx context.Context, payment *domain.Payment) error {
+	id, err := uuid.Parse(payment.ID)
+	if err != nil {
+		return domain.ErrInvalidInput
+	}
+	gid, err := uuid.Parse(payment.GroupID)
+	if err != nil {
+		return domain.ErrInvalidInput
+	}
+	payerID, err := uuid.Parse(payment.PayerID)
+	if err != nil {
+		return domain.ErrInvalidInput
+	}
+	payeeID, err := uuid.Parse(payment.PayeeID)
+	if err != nil {
+		return domain.ErrInvalidInput
+	}
+
+	return r.q.CreatePayment(ctx, sqlc.CreatePaymentParams{
+		ID:          id,
+		GroupID:     gid,
+		PayerID:     payerID,
+		PayeeID:     payeeID,
+		AmountCents: payment.Amount.Amount,
+		PaidAt:      payment.PaidAt,
+	})
+}
+
+func (r *ExpenseRepo) ListPaymentsByGroup(ctx context.Context, groupID string, pagination app.Pagination) ([]domain.Payment, int, error) {
+	gid, err := uuid.Parse(groupID)
+	if err != nil {
+		return nil, 0, domain.ErrInvalidInput
+	}
+
+	total, err := r.q.CountPaymentsByGroup(ctx, gid)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	rows, err := r.q.ListPaymentsByGroupPaginated(ctx, sqlc.ListPaymentsByGroupPaginatedParams{
+		GroupID: gid,
+		Limit:   int32(pagination.Limit),
+		Offset:  int32(pagination.Offset),
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+
+	payments := make([]domain.Payment, 0, len(rows))
+	for _, row := range rows {
+		payments = append(payments, domain.Payment{
+			ID:        row.ID.String(),
+			GroupID:   row.GroupID.String(),
+			PayerID:   row.PayerID.String(),
+			PayeeID:   row.PayeeID.String(),
+			Amount:    domain.Money{Amount: row.AmountCents},
+			PaidAt:    row.PaidAt,
+			CreatedAt: row.CreatedAt,
+		})
+	}
+
+	return payments, int(total), nil
 }
 
 func (r *ExpenseRepo) ListSplitsByExpense(ctx context.Context, expenseID string) ([]domain.Split, error) {

@@ -77,6 +77,16 @@ type Outbox struct {
 	SentAt    sql.NullTime
 }
 
+type Payment struct {
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	PayerID     uuid.UUID
+	PayeeID     uuid.UUID
+	AmountCents int64
+	PaidAt      time.Time
+	CreatedAt   time.Time
+}
+
 type RefreshToken struct {
 	TokenHash string
 	UserID    uuid.UUID

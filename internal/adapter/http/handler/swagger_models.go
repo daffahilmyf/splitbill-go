@@ -163,7 +163,25 @@ type BalanceListEnvelope struct {
 	Meta *MetaModel        `json:"meta,omitempty"`
 }
 
-// Scans
+type PaymentResponse struct {
+	ID        string        `json:"id" example:"pay_123"`
+	GroupID   string        `json:"group_id" example:"grp_123"`
+	PayerID   string        `json:"payer_id" example:"usr_123"`
+	PayeeID   string        `json:"payee_id" example:"usr_456"`
+	Amount    MoneyResponse `json:"amount"`
+	PaidAt    string        `json:"paid_at" example:"2026-03-12T04:00:00Z"`
+	CreatedAt string        `json:"created_at" example:"2026-03-12T04:00:00Z"`
+}
+
+type PaymentResponseEnvelope struct {
+	Data PaymentResponse `json:"data"`
+	Meta *MetaModel      `json:"meta,omitempty"`
+}
+
+type PaymentListEnvelope struct {
+	Data []PaymentResponse `json:"data"`
+	Meta *MetaModel        `json:"meta,omitempty"`
+} // Scans
 
 type ScanResponse struct {
 	ID          string `json:"id" example:"scan_123"`

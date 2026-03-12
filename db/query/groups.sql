@@ -28,6 +28,29 @@ WHERE gm.user_id = $1
 ORDER BY g.created_at DESC
 LIMIT $2 OFFSET $3;
 
+-- name: UpdateGroupName :exec
+UPDATE groups
+SET name = $2
+WHERE id = $1;
+
+-- name: UpdateGroupOwner :exec
+UPDATE groups
+SET owner_id = $2
+WHERE id = $1;
+
+-- name: GetGroupMemberRole :one
+SELECT role
+FROM group_members
+WHERE group_id = $1 AND user_id = $2;
+
+-- name: UpdateGroupMemberRole :exec
+UPDATE group_members
+SET role = $3
+WHERE group_id = $1 AND user_id = $2;
+
+-- name: DeleteGroupMember :exec
+DELETE FROM group_members
+WHERE group_id = $1 AND user_id = $2;
 -- name: AddGroupMember :exec
 INSERT INTO group_members (id, group_id, user_id, role)
 VALUES ($1, $2, $3, $4)
@@ -50,3 +73,4 @@ FROM group_members
 WHERE group_id = $1
 ORDER BY created_at ASC
 LIMIT $2 OFFSET $3;
+

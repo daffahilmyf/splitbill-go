@@ -60,6 +60,28 @@ func (r *GroupRepo) GetByID(ctx context.Context, id string) (*domain.Group, erro
 	}, nil
 }
 
+func (r *GroupRepo) UpdateName(ctx context.Context, id string, name string) error {
+	gid, err := uuid.Parse(id)
+	if err != nil {
+		return domain.ErrInvalidInput
+	}
+
+	return r.q.UpdateGroupName(ctx, sqlc.UpdateGroupNameParams{ID: gid, Name: name})
+}
+
+func (r *GroupRepo) UpdateOwner(ctx context.Context, id string, ownerID string) error {
+	gid, err := uuid.Parse(id)
+	if err != nil {
+		return domain.ErrInvalidInput
+	}
+	uid, err := uuid.Parse(ownerID)
+	if err != nil {
+		return domain.ErrInvalidInput
+	}
+
+	return r.q.UpdateGroupOwner(ctx, sqlc.UpdateGroupOwnerParams{ID: gid, OwnerID: uid})
+}
+
 func (r *GroupRepo) ListByUser(ctx context.Context, userID string, pagination app.Pagination) ([]domain.Group, int, error) {
 	uid, err := uuid.Parse(userID)
 	if err != nil {
@@ -122,6 +144,67 @@ func (r *MembershipRepo) Add(ctx context.Context, m *domain.Membership) error {
 		UserID:  uid,
 		Role:    m.Role,
 	})
+}
+
+func (r *MembershipRepo) CountByGroup(ctx context.Context, groupID string) (int, error) {
+	gid, err := uuid.Parse(groupID)
+	if err != nil {
+		return 0, domain.ErrInvalidInput
+	}
+
+	total, err := r.q.CountGroupMembers(ctx, gid)
+	if err != nil {
+		return 0, err
+	}
+
+	return int(total), nil
+}
+
+func (r *MembershipRepo) GetRole(ctx context.Context, groupID, userID string) (string, error) {
+	gid, err := uuid.Parse(groupID)
+	if err != nil {
+		return "", domain.ErrInvalidInput
+	}
+	uid, err := uuid.Parse(userID)
+	if err != nil {
+		return "", domain.ErrInvalidInput
+	}
+
+	role, err := r.q.GetGroupMemberRole(ctx, sqlc.GetGroupMemberRoleParams{GroupID: gid, UserID: uid})
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return "", domain.ErrNotFound
+		}
+		return "", err
+	}
+
+	return role, nil
+}
+
+func (r *MembershipRepo) UpdateRole(ctx context.Context, groupID, userID, role string) error {
+	gid, err := uuid.Parse(groupID)
+	if err != nil {
+		return domain.ErrInvalidInput
+	}
+	uid, err := uuid.Parse(userID)
+	if err != nil {
+		return domain.ErrInvalidInput
+	}
+
+	return r.q.UpdateGroupMemberRole(ctx, sqlc.UpdateGroupMemberRoleParams{GroupID: gid, UserID: uid, Role: role})
+}
+
+func (r *MembershipRepo) Delete(ctx context.Context, groupID, userID string) error {
+	gid, err := uuid.Parse(groupID)
+	if err != nil {
+		return domain.ErrInvalidInput
+	}
+	uid, err := uuid.Parse(userID)
+	if err != nil {
+		return domain.ErrInvalidInput
+	}
+
+	return r.q.DeleteGroupMember(ctx, sqlc.DeleteGroupMemberParams{GroupID: gid, UserID: uid})
 }
 
 func (r *MembershipRepo) ListByGroup(ctx context.Context, groupID string, pagination app.Pagination) ([]domain.Membership, int, error) {
@@ -290,6 +373,59 @@ func toTimePtrInvite(t sql.NullTime) *time.Time {
 	}
 	return &t.Time
 }
+
+func (r *InviteRepo) UpdateStatus(ctx context.Context, id string, status domain.InviteStatus, expiresAt time.Time) (*domain.Invite, error) {
+	iid, err := uuid.Parse(id)
+	if err != nil {
+		return nil, domain.ErrInvalidInput
+	}
+
+	row, err := r.q.UpdateInviteStatus(ctx, sqlc.UpdateInviteStatusParams{ID: iid, Status: string(status), ExpiresAt: expiresAt})
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, domain.ErrNotFound
+		}
+		return nil, err
+	}
+
+	return &domain.Invite{
+		ID:         row.ID.String(),
+		GroupID:    row.GroupID.String(),
+		Email:      row.Email,
+		TokenHash:  row.TokenHash,
+		Status:     domain.InviteStatus(row.Status),
+		ExpiresAt:  row.ExpiresAt,
+		CreatedAt:  row.CreatedAt,
+		AcceptedAt: toTimePtrInvite(row.AcceptedAt),
+	}, nil
+}
+
+func (r *InviteRepo) Resend(ctx context.Context, id string, tokenHash string, expiresAt time.Time) (*domain.Invite, error) {
+	iid, err := uuid.Parse(id)
+	if err != nil {
+		return nil, domain.ErrInvalidInput
+	}
+
+	row, err := r.q.ResendInvite(ctx, sqlc.ResendInviteParams{ID: iid, TokenHash: tokenHash, ExpiresAt: expiresAt})
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, domain.ErrNotFound
+		}
+		return nil, err
+	}
+
+	return &domain.Invite{
+		ID:         row.ID.String(),
+		GroupID:    row.GroupID.String(),
+		Email:      row.Email,
+		TokenHash:  row.TokenHash,
+		Status:     domain.InviteStatus(row.Status),
+		ExpiresAt:  row.ExpiresAt,
+		CreatedAt:  row.CreatedAt,
+		AcceptedAt: toTimePtrInvite(row.AcceptedAt),
+	}, nil
+}
+
 func (r *InviteRepo) GetByTokenHash(ctx context.Context, tokenHash string) (*domain.Invite, error) {
 	row, err := r.q.GetInviteByTokenHash(ctx, tokenHash)
 	if err != nil {

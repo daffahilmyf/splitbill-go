@@ -7,10 +7,39 @@ package sqlc
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
 )
+
+const countInvitesByGroup = `-- name: CountInvitesByGroup :one
+SELECT COUNT(1)
+FROM invites
+WHERE group_id = $1
+`
+
+func (q *Queries) CountInvitesByGroup(ctx context.Context, groupID uuid.UUID) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countInvitesByGroup, groupID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countPendingInvitesByEmail = `-- name: CountPendingInvitesByEmail :one
+SELECT COUNT(1)
+FROM invites
+WHERE lower(email) = lower($1)
+  AND status = 'pending'
+  AND expires_at > now()
+`
+
+func (q *Queries) CountPendingInvitesByEmail(ctx context.Context, lower string) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countPendingInvitesByEmail, lower)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
 
 const createInvite = `-- name: CreateInvite :exec
 INSERT INTO invites (id, group_id, email, token_hash, status, expires_at)
@@ -82,47 +111,6 @@ func (q *Queries) GetInviteByTokenHash(ctx context.Context, tokenHash string) (I
 	return i, err
 }
 
-const markInviteAccepted = `-- name: MarkInviteAccepted :one
-UPDATE invites
-SET status = 'accepted', accepted_at = $2
-WHERE id = $1
-RETURNING id, group_id, email, token_hash, status, expires_at, created_at, accepted_at
-`
-
-type MarkInviteAcceptedParams struct {
-	ID         uuid.UUID
-	AcceptedAt time.Time
-}
-
-func (q *Queries) MarkInviteAccepted(ctx context.Context, arg MarkInviteAcceptedParams) (Invite, error) {
-	row := q.db.QueryRowContext(ctx, markInviteAccepted, arg.ID, arg.AcceptedAt)
-	var i Invite
-	err := row.Scan(
-		&i.ID,
-		&i.GroupID,
-		&i.Email,
-		&i.TokenHash,
-		&i.Status,
-		&i.ExpiresAt,
-		&i.CreatedAt,
-		&i.AcceptedAt,
-	)
-	return i, err
-}
-
-const countInvitesByGroup = `-- name: CountInvitesByGroup :one
-SELECT COUNT(1)
-FROM invites
-WHERE group_id = $1
-`
-
-func (q *Queries) CountInvitesByGroup(ctx context.Context, groupID uuid.UUID) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countInvitesByGroup, groupID)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
 const listInvitesByGroupPaginated = `-- name: ListInvitesByGroupPaginated :many
 SELECT id, group_id, email, token_hash, status, expires_at, created_at, accepted_at
 FROM invites
@@ -143,7 +131,6 @@ func (q *Queries) ListInvitesByGroupPaginated(ctx context.Context, arg ListInvit
 		return nil, err
 	}
 	defer rows.Close()
-
 	var items []Invite
 	for rows.Next() {
 		var i Invite
@@ -160,6 +147,9 @@ func (q *Queries) ListInvitesByGroupPaginated(ctx context.Context, arg ListInvit
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -178,18 +168,17 @@ LIMIT $2 OFFSET $3
 `
 
 type ListPendingInvitesByEmailPaginatedParams struct {
-	Email  string
+	Lower  string
 	Limit  int32
 	Offset int32
 }
 
 func (q *Queries) ListPendingInvitesByEmailPaginated(ctx context.Context, arg ListPendingInvitesByEmailPaginatedParams) ([]Invite, error) {
-	rows, err := q.db.QueryContext(ctx, listPendingInvitesByEmailPaginated, arg.Email, arg.Limit, arg.Offset)
+	rows, err := q.db.QueryContext(ctx, listPendingInvitesByEmailPaginated, arg.Lower, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-
 	var items []Invite
 	for rows.Next() {
 		var i Invite
@@ -207,23 +196,101 @@ func (q *Queries) ListPendingInvitesByEmailPaginated(ctx context.Context, arg Li
 		}
 		items = append(items, i)
 	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 	return items, nil
 }
 
-const countPendingInvitesByEmail = `-- name: CountPendingInvitesByEmail :one
-SELECT COUNT(1)
-FROM invites
-WHERE lower(email) = lower($1)
-  AND status = 'pending'
-  AND expires_at > now()
+const markInviteAccepted = `-- name: MarkInviteAccepted :one
+UPDATE invites
+SET status = 'accepted', accepted_at = $2
+WHERE id = $1
+RETURNING id, group_id, email, token_hash, status, expires_at, created_at, accepted_at
 `
 
-func (q *Queries) CountPendingInvitesByEmail(ctx context.Context, email string) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countPendingInvitesByEmail, email)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
+type MarkInviteAcceptedParams struct {
+	ID         uuid.UUID
+	AcceptedAt sql.NullTime
+}
+
+func (q *Queries) MarkInviteAccepted(ctx context.Context, arg MarkInviteAcceptedParams) (Invite, error) {
+	row := q.db.QueryRowContext(ctx, markInviteAccepted, arg.ID, arg.AcceptedAt)
+	var i Invite
+	err := row.Scan(
+		&i.ID,
+		&i.GroupID,
+		&i.Email,
+		&i.TokenHash,
+		&i.Status,
+		&i.ExpiresAt,
+		&i.CreatedAt,
+		&i.AcceptedAt,
+	)
+	return i, err
+}
+
+const resendInvite = `-- name: ResendInvite :one
+UPDATE invites
+SET token_hash = $2,
+    status = 'pending',
+    expires_at = $3,
+    accepted_at = NULL
+WHERE id = $1
+RETURNING id, group_id, email, token_hash, status, expires_at, created_at, accepted_at
+`
+
+type ResendInviteParams struct {
+	ID        uuid.UUID
+	TokenHash string
+	ExpiresAt time.Time
+}
+
+func (q *Queries) ResendInvite(ctx context.Context, arg ResendInviteParams) (Invite, error) {
+	row := q.db.QueryRowContext(ctx, resendInvite, arg.ID, arg.TokenHash, arg.ExpiresAt)
+	var i Invite
+	err := row.Scan(
+		&i.ID,
+		&i.GroupID,
+		&i.Email,
+		&i.TokenHash,
+		&i.Status,
+		&i.ExpiresAt,
+		&i.CreatedAt,
+		&i.AcceptedAt,
+	)
+	return i, err
+}
+
+const updateInviteStatus = `-- name: UpdateInviteStatus :one
+UPDATE invites
+SET status = $2,
+    expires_at = $3
+WHERE id = $1
+RETURNING id, group_id, email, token_hash, status, expires_at, created_at, accepted_at
+`
+
+type UpdateInviteStatusParams struct {
+	ID        uuid.UUID
+	Status    string
+	ExpiresAt time.Time
+}
+
+func (q *Queries) UpdateInviteStatus(ctx context.Context, arg UpdateInviteStatusParams) (Invite, error) {
+	row := q.db.QueryRowContext(ctx, updateInviteStatus, arg.ID, arg.Status, arg.ExpiresAt)
+	var i Invite
+	err := row.Scan(
+		&i.ID,
+		&i.GroupID,
+		&i.Email,
+		&i.TokenHash,
+		&i.Status,
+		&i.ExpiresAt,
+		&i.CreatedAt,
+		&i.AcceptedAt,
+	)
+	return i, err
 }

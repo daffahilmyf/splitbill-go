@@ -90,6 +90,225 @@ func (s *GroupService) GetGroup(ctx context.Context, userID, groupID string) (*d
 	return group, nil
 }
 
+func (s *GroupService) UpdateGroup(ctx context.Context, userID, groupID string, input app.UpdateGroupInput) (*domain.Group, error) {
+	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "group.update")
+	defer span.End()
+
+	if strings.TrimSpace(input.Name) == "" {
+		return nil, domain.ErrInvalidInput
+	}
+
+	group, err := s.Groups.GetByID(ctx, groupID)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+	if group.OwnerID != userID {
+		return nil, domain.ErrForbidden
+	}
+
+	if err := s.Groups.UpdateName(ctx, groupID, input.Name); err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+
+	group.Name = input.Name
+	return group, nil
+}
+
+func (s *GroupService) LeaveGroup(ctx context.Context, userID, groupID string) error {
+	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "group.leave")
+	defer span.End()
+
+	group, err := s.Groups.GetByID(ctx, groupID)
+	if err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+	if group.OwnerID == userID {
+		return domain.ErrOwnerTransfer
+	}
+
+	if _, err := s.Members.GetRole(ctx, groupID, userID); err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+
+	if err := s.Members.Delete(ctx, groupID, userID); err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+
+	return nil
+}
+
+func (s *GroupService) RemoveMember(ctx context.Context, userID string, input app.RemoveMemberInput) error {
+	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "group.remove_member")
+	defer span.End()
+
+	group, err := s.Groups.GetByID(ctx, input.GroupID)
+	if err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+	if group.OwnerID != userID {
+		return domain.ErrForbidden
+	}
+	if input.UserID == group.OwnerID {
+		return domain.ErrOwnerRemove
+	}
+
+	if _, err := s.Members.GetRole(ctx, input.GroupID, input.UserID); err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+
+	if err := s.Members.Delete(ctx, input.GroupID, input.UserID); err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+
+	return nil
+}
+
+func (s *GroupService) TransferOwnership(ctx context.Context, userID string, input app.TransferOwnershipInput) (*domain.Group, error) {
+	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "group.transfer_ownership")
+	defer span.End()
+
+	group, err := s.Groups.GetByID(ctx, input.GroupID)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+	if group.OwnerID != userID {
+		return nil, domain.ErrForbidden
+	}
+
+	if _, err := s.Members.GetRole(ctx, input.GroupID, input.NewOwnerID); err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+
+	if err := s.Groups.UpdateOwner(ctx, input.GroupID, input.NewOwnerID); err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+
+	_ = s.Members.UpdateRole(ctx, input.GroupID, userID, "member")
+	_ = s.Members.UpdateRole(ctx, input.GroupID, input.NewOwnerID, "owner")
+
+	group.OwnerID = input.NewOwnerID
+	return group, nil
+}
+
+func (s *GroupService) RevokeInvite(ctx context.Context, userID, inviteID string) (*domain.Invite, error) {
+	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "group.revoke_invite")
+	defer span.End()
+
+	invite, err := s.Invites.GetByID(ctx, inviteID)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+
+	group, err := s.Groups.GetByID(ctx, invite.GroupID)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+	if group.OwnerID != userID {
+		return nil, domain.ErrForbidden
+	}
+
+	if invite.Status == domain.InviteAccepted {
+		return nil, domain.ErrInviteAccepted
+	}
+
+	updated, err := s.Invites.UpdateStatus(ctx, invite.ID, domain.InviteExpired, time.Now())
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+
+	return updated, nil
+}
+
+func (s *GroupService) ResendInvite(ctx context.Context, userID, inviteID string) (*domain.Invite, error) {
+	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "group.resend_invite")
+	defer span.End()
+
+	invite, err := s.Invites.GetByID(ctx, inviteID)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+
+	group, err := s.Groups.GetByID(ctx, invite.GroupID)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+	if group.OwnerID != userID {
+		return nil, domain.ErrForbidden
+	}
+
+	if invite.Status == domain.InviteAccepted {
+		return nil, domain.ErrInviteAccepted
+	}
+
+	rawToken, err := generateRandomToken()
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+
+	expiresAt := time.Now().Add(s.InviteTTL)
+	updated, err := s.Invites.Resend(ctx, invite.ID, security.HashToken(rawToken), expiresAt)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+
+	updated.Token = rawToken
+	if s.Notifier != nil {
+		_ = s.Notifier.SendInvite(ctx, updated)
+	}
+
+	return updated, nil
+}
+
+func (s *GroupService) ExpireInvite(ctx context.Context, userID, inviteID string) (*domain.Invite, error) {
+	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "group.expire_invite")
+	defer span.End()
+
+	invite, err := s.Invites.GetByID(ctx, inviteID)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+
+	group, err := s.Groups.GetByID(ctx, invite.GroupID)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+	if group.OwnerID != userID {
+		return nil, domain.ErrForbidden
+	}
+
+	if invite.Status == domain.InviteAccepted {
+		return nil, domain.ErrInviteAccepted
+	}
+
+	updated, err := s.Invites.UpdateStatus(ctx, invite.ID, domain.InviteExpired, time.Now())
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+
+	return updated, nil
+}
+
 func (s *GroupService) AddMember(ctx context.Context, userID string, input app.AddMemberInput) error {
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "group.add_member")
 	defer span.End()

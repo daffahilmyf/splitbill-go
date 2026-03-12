@@ -39,6 +39,20 @@ type CreateGroupInput struct {
 	Name string
 }
 
+type UpdateGroupInput struct {
+	Name string
+}
+
+type RemoveMemberInput struct {
+	GroupID string
+	UserID  string
+}
+
+type TransferOwnershipInput struct {
+	GroupID    string
+	NewOwnerID string
+}
+
 type AddMemberInput struct {
 	GroupID string
 	UserID  string
@@ -62,13 +76,20 @@ type GroupUsecase interface {
 	CreateGroup(ctx context.Context, userID string, input CreateGroupInput) (*domain.Group, error)
 	ListGroups(ctx context.Context, userID string, pagination Pagination) ([]domain.Group, int, error)
 	GetGroup(ctx context.Context, userID, groupID string) (*domain.Group, error)
+	UpdateGroup(ctx context.Context, userID, groupID string, input UpdateGroupInput) (*domain.Group, error)
+	LeaveGroup(ctx context.Context, userID, groupID string) error
 	AddMember(ctx context.Context, userID string, input AddMemberInput) error
+	RemoveMember(ctx context.Context, userID string, input RemoveMemberInput) error
+	TransferOwnership(ctx context.Context, userID string, input TransferOwnershipInput) (*domain.Group, error)
 	ListMembers(ctx context.Context, userID, groupID string, pagination Pagination) ([]domain.Membership, int, error)
 	CreateInvite(ctx context.Context, userID string, input CreateInviteInput) (*domain.Invite, error)
 	ListInvites(ctx context.Context, userID, groupID string, pagination Pagination) ([]domain.Invite, int, error)
 	ListPendingInvites(ctx context.Context, userID string, pagination Pagination) ([]domain.Invite, int, error)
 	AcceptInvite(ctx context.Context, userID string, input AcceptInviteInput) (*domain.Invite, error)
 	AcceptInviteByID(ctx context.Context, userID string, input AcceptInviteByIDInput) (*domain.Invite, error)
+	RevokeInvite(ctx context.Context, userID, inviteID string) (*domain.Invite, error)
+	ResendInvite(ctx context.Context, userID, inviteID string) (*domain.Invite, error)
+	ExpireInvite(ctx context.Context, userID, inviteID string) (*domain.Invite, error)
 }
 
 type ItemizedExpenseItemInput struct {
@@ -97,6 +118,14 @@ type CreateExpenseInput struct {
 	Splits       []SplitInput
 }
 
+type CreatePaymentInput struct {
+	GroupID     string
+	PayerID     string
+	PayeeID     string
+	AmountCents int64
+	PaidAt      int64
+}
+
 type SplitInput struct {
 	UserID      string
 	AmountCents int64
@@ -110,6 +139,10 @@ type Balance struct {
 type ExpenseUsecase interface {
 	CreateExpense(ctx context.Context, userID string, input CreateExpenseInput) (*domain.Expense, error)
 	CreateItemizedExpense(ctx context.Context, userID string, input CreateItemizedExpenseInput) (*domain.Expense, error)
+	UpdateExpense(ctx context.Context, userID string, expenseID string, input CreateExpenseInput) (*domain.Expense, error)
+	DeleteExpense(ctx context.Context, userID string, expenseID string) error
+	CreatePayment(ctx context.Context, userID string, input CreatePaymentInput) (*domain.Payment, error)
+	ListPayments(ctx context.Context, userID, groupID string, pagination Pagination) ([]domain.Payment, int, error)
 	ListExpenses(ctx context.Context, userID, groupID string, pagination Pagination) ([]domain.Expense, int, error)
 	GetBalances(ctx context.Context, userID, groupID string, pagination Pagination) ([]Balance, int, error)
 }

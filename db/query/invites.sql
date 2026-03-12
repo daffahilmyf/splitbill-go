@@ -17,7 +17,22 @@ SET status = 'accepted', accepted_at = $2
 WHERE id = $1
 RETURNING id, group_id, email, token_hash, status, expires_at, created_at, accepted_at;
 
--- name: CountInvitesByGroup :one
+
+-- name: UpdateInviteStatus :one
+UPDATE invites
+SET status = $2,
+    expires_at = $3
+WHERE id = $1
+RETURNING id, group_id, email, token_hash, status, expires_at, created_at, accepted_at;
+
+-- name: ResendInvite :one
+UPDATE invites
+SET token_hash = $2,
+    status = 'pending',
+    expires_at = $3,
+    accepted_at = NULL
+WHERE id = $1
+RETURNING id, group_id, email, token_hash, status, expires_at, created_at, accepted_at;-- name: CountInvitesByGroup :one
 SELECT COUNT(1)
 FROM invites
 WHERE group_id = $1;
@@ -44,3 +59,4 @@ FROM invites
 WHERE lower(email) = lower($1)
   AND status = 'pending'
   AND expires_at > now();
+

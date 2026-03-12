@@ -17,19 +17,29 @@ type GroupRepository interface {
 	Create(ctx context.Context, group *domain.Group) error
 	GetByID(ctx context.Context, id string) (*domain.Group, error)
 	ListByUser(ctx context.Context, userID string, pagination Pagination) ([]domain.Group, int, error)
+	UpdateName(ctx context.Context, id string, name string) error
+	UpdateOwner(ctx context.Context, id string, ownerID string) error
 }
 
 type MembershipRepository interface {
 	Add(ctx context.Context, membership *domain.Membership) error
 	ListByGroup(ctx context.Context, groupID string, pagination Pagination) ([]domain.Membership, int, error)
+	CountByGroup(ctx context.Context, groupID string) (int, error)
+	GetRole(ctx context.Context, groupID, userID string) (string, error)
+	UpdateRole(ctx context.Context, groupID, userID, role string) error
+	Delete(ctx context.Context, groupID, userID string) error
 }
 
 type ExpenseRepository interface {
 	Create(ctx context.Context, expense *domain.Expense) error
+	Update(ctx context.Context, expense *domain.Expense) error
+	Delete(ctx context.Context, expenseID string) error
 	ListByGroup(ctx context.Context, groupID string, pagination Pagination) ([]domain.Expense, int, error)
 	ListByGroupAll(ctx context.Context, groupID string) ([]domain.Expense, error)
 	ListBalancesByGroup(ctx context.Context, groupID string, pagination Pagination) ([]Balance, int, error)
 	ListSplitsByExpense(ctx context.Context, expenseID string) ([]domain.Split, error)
+	CreatePayment(ctx context.Context, payment *domain.Payment) error
+	ListPaymentsByGroup(ctx context.Context, groupID string, pagination Pagination) ([]domain.Payment, int, error)
 }
 
 type InviteRepository interface {
@@ -39,6 +49,8 @@ type InviteRepository interface {
 	ListPendingByEmail(ctx context.Context, email string, pagination Pagination) ([]domain.Invite, int, error)
 	GetByTokenHash(ctx context.Context, tokenHash string) (*domain.Invite, error)
 	MarkAccepted(ctx context.Context, id string, acceptedAt time.Time) (*domain.Invite, error)
+	UpdateStatus(ctx context.Context, id string, status domain.InviteStatus, expiresAt time.Time) (*domain.Invite, error)
+	Resend(ctx context.Context, id string, tokenHash string, expiresAt time.Time) (*domain.Invite, error)
 }
 
 type ScanRepository interface {

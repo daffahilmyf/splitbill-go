@@ -38,6 +38,19 @@ func (q *Queries) CountExpensesByGroup(ctx context.Context, groupID uuid.UUID) (
 	return count, err
 }
 
+const countPaymentsByGroup = `-- name: CountPaymentsByGroup :one
+SELECT COUNT(*)
+FROM payments
+WHERE group_id = $1
+`
+
+func (q *Queries) CountPaymentsByGroup(ctx context.Context, groupID uuid.UUID) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countPaymentsByGroup, groupID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createExpense = `-- name: CreateExpense :exec
 INSERT INTO expenses (id, group_id, paid_by_user, amount_cents, description, incurred_at)
 VALUES ($1, $2, $3, $4, $5, $6)
@@ -86,6 +99,52 @@ func (q *Queries) CreateExpenseSplit(ctx context.Context, arg CreateExpenseSplit
 	return err
 }
 
+const createPayment = `-- name: CreatePayment :exec
+INSERT INTO payments (id, group_id, payer_id, payee_id, amount_cents, paid_at)
+VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type CreatePaymentParams struct {
+	ID          uuid.UUID
+	GroupID     uuid.UUID
+	PayerID     uuid.UUID
+	PayeeID     uuid.UUID
+	AmountCents int64
+	PaidAt      time.Time
+}
+
+func (q *Queries) CreatePayment(ctx context.Context, arg CreatePaymentParams) error {
+	_, err := q.db.ExecContext(ctx, createPayment,
+		arg.ID,
+		arg.GroupID,
+		arg.PayerID,
+		arg.PayeeID,
+		arg.AmountCents,
+		arg.PaidAt,
+	)
+	return err
+}
+
+const deleteExpense = `-- name: DeleteExpense :exec
+DELETE FROM expenses
+WHERE id = $1
+`
+
+func (q *Queries) DeleteExpense(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.ExecContext(ctx, deleteExpense, id)
+	return err
+}
+
+const deleteExpenseSplitsByExpense = `-- name: DeleteExpenseSplitsByExpense :exec
+DELETE FROM expense_splits
+WHERE expense_id = $1
+`
+
+func (q *Queries) DeleteExpenseSplitsByExpense(ctx context.Context, expenseID uuid.UUID) error {
+	_, err := q.db.ExecContext(ctx, deleteExpenseSplitsByExpense, expenseID)
+	return err
+}
+
 const listBalancesByGroupPaginated = `-- name: ListBalancesByGroupPaginated :many
 WITH paid AS (
     SELECT paid_by_user AS user_id, SUM(amount_cents) AS paid_cents
@@ -100,16 +159,33 @@ owed AS (
     WHERE e.group_id = $1
     GROUP BY es.user_id
 ),
+payments_sent AS (
+    SELECT payer_id AS user_id, SUM(amount_cents) AS sent_cents
+    FROM payments
+    WHERE group_id = $1
+    GROUP BY payer_id
+),
+payments_received AS (
+    SELECT payee_id AS user_id, SUM(amount_cents) AS received_cents
+    FROM payments
+    WHERE group_id = $1
+    GROUP BY payee_id
+),
 members AS (
     SELECT user_id
     FROM group_members
     WHERE group_members.group_id = $1
 )
 SELECT m.user_id,
-       COALESCE(p.paid_cents, 0) - COALESCE(o.owed_cents, 0) AS balance_cents
+       COALESCE(p.paid_cents, 0)
+       - COALESCE(o.owed_cents, 0)
+       - COALESCE(ps.sent_cents, 0)
+       + COALESCE(pr.received_cents, 0) AS balance_cents
 FROM members m
 LEFT JOIN paid p ON p.user_id = m.user_id
 LEFT JOIN owed o ON o.user_id = m.user_id
+LEFT JOIN payments_sent ps ON ps.user_id = m.user_id
+LEFT JOIN payments_received pr ON pr.user_id = m.user_id
 ORDER BY m.user_id ASC
 LIMIT $2 OFFSET $3
 `
@@ -263,4 +339,77 @@ func (q *Queries) ListExpensesByGroupPaginated(ctx context.Context, arg ListExpe
 		return nil, err
 	}
 	return items, nil
+}
+
+const listPaymentsByGroupPaginated = `-- name: ListPaymentsByGroupPaginated :many
+SELECT id, group_id, payer_id, payee_id, amount_cents, paid_at, created_at
+FROM payments
+WHERE group_id = $1
+ORDER BY paid_at DESC
+LIMIT $2 OFFSET $3
+`
+
+type ListPaymentsByGroupPaginatedParams struct {
+	GroupID uuid.UUID
+	Limit   int32
+	Offset  int32
+}
+
+func (q *Queries) ListPaymentsByGroupPaginated(ctx context.Context, arg ListPaymentsByGroupPaginatedParams) ([]Payment, error) {
+	rows, err := q.db.QueryContext(ctx, listPaymentsByGroupPaginated, arg.GroupID, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Payment
+	for rows.Next() {
+		var i Payment
+		if err := rows.Scan(
+			&i.ID,
+			&i.GroupID,
+			&i.PayerID,
+			&i.PayeeID,
+			&i.AmountCents,
+			&i.PaidAt,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const updateExpense = `-- name: UpdateExpense :exec
+UPDATE expenses
+SET paid_by_user = $2,
+    amount_cents = $3,
+    description = $4,
+    incurred_at = $5
+WHERE id = $1
+`
+
+type UpdateExpenseParams struct {
+	ID          uuid.UUID
+	PaidByUser  uuid.UUID
+	AmountCents int64
+	Description string
+	IncurredAt  time.Time
+}
+
+func (q *Queries) UpdateExpense(ctx context.Context, arg UpdateExpenseParams) error {
+	_, err := q.db.ExecContext(ctx, updateExpense,
+		arg.ID,
+		arg.PaidByUser,
+		arg.AmountCents,
+		arg.Description,
+		arg.IncurredAt,
+	)
+	return err
 }
