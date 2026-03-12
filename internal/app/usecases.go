@@ -71,12 +71,14 @@ type GroupUsecase interface {
 	AcceptInviteByID(ctx context.Context, userID string, input AcceptInviteByIDInput) (*domain.Invite, error)
 }
 type CreateExpenseInput struct {
-	GroupID     string
-	PaidByUser  string
-	AmountCents int64
-	Description string
-	IncurredAt  int64
-	Splits      []SplitInput
+	GroupID      string
+	PaidByUser   string
+	AmountCents  int64
+	Description  string
+	IncurredAt   int64
+	SplitMode    string
+	Participants []string
+	Splits       []SplitInput
 }
 
 type SplitInput struct {

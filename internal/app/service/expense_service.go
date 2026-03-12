@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/daffahilmyf/split-bill-go/internal/app"
@@ -22,19 +23,71 @@ func (s *ExpenseService) CreateExpense(ctx context.Context, userID string, input
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "expense.create")
 	defer span.End()
 
-	totalSplits := int64(0)
-	splits := make([]domain.Split, 0, len(input.Splits))
-	for _, split := range input.Splits {
-		totalSplits += split.AmountCents
-		splits = append(splits, domain.Split{
-			ID:        uuid.NewString(),
-			ExpenseID: "",
-			UserID:    split.UserID,
-			Amount:    domain.Money{Amount: split.AmountCents},
-		})
+	splitMode := strings.ToLower(strings.TrimSpace(input.SplitMode))
+	if splitMode == "" {
+		splitMode = "custom"
 	}
 
-	if totalSplits != input.AmountCents {
+	var splits []domain.Split
+	switch splitMode {
+	case "custom":
+		if len(input.Splits) == 0 {
+			recordSpanError(span, domain.ErrInvalidInput)
+			return nil, domain.ErrInvalidInput
+		}
+
+		totalSplits := int64(0)
+		splits = make([]domain.Split, 0, len(input.Splits))
+		for _, split := range input.Splits {
+			totalSplits += split.AmountCents
+			splits = append(splits, domain.Split{
+				ID:        uuid.NewString(),
+				ExpenseID: "",
+				UserID:    split.UserID,
+				Amount:    domain.Money{Amount: split.AmountCents},
+			})
+		}
+
+		if totalSplits != input.AmountCents {
+			recordSpanError(span, domain.ErrInvalidInput)
+			return nil, domain.ErrInvalidInput
+		}
+	case "equal":
+		if len(input.Participants) == 0 {
+			recordSpanError(span, domain.ErrInvalidInput)
+			return nil, domain.ErrInvalidInput
+		}
+		if input.AmountCents < int64(len(input.Participants)) {
+			recordSpanError(span, domain.ErrInvalidInput)
+			return nil, domain.ErrInvalidInput
+		}
+
+		seen := make(map[string]struct{}, len(input.Participants))
+		for _, id := range input.Participants {
+			if _, ok := seen[id]; ok {
+				recordSpanError(span, domain.ErrInvalidInput)
+				return nil, domain.ErrInvalidInput
+			}
+			seen[id] = struct{}{}
+		}
+
+		base := input.AmountCents / int64(len(input.Participants))
+		remainder := input.AmountCents % int64(len(input.Participants))
+
+		splits = make([]domain.Split, 0, len(input.Participants))
+		for i, userID := range input.Participants {
+			amount := base
+			if int64(i) < remainder {
+				amount++
+			}
+			splits = append(splits, domain.Split{
+				ID:        uuid.NewString(),
+				ExpenseID: "",
+				UserID:    userID,
+				Amount:    domain.Money{Amount: amount},
+			})
+		}
+	default:
 		recordSpanError(span, domain.ErrInvalidInput)
 		return nil, domain.ErrInvalidInput
 	}

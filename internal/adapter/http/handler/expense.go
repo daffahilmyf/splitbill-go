@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/errcode"
 	"github.com/daffahilmyf/split-bill-go/internal/adapter/http/middleware"
@@ -20,11 +21,13 @@ func NewExpenseHandler(uc app.ExpenseUsecase) *ExpenseHandler {
 }
 
 type CreateExpenseRequest struct {
-	PaidByUser  string               `json:"paid_by_user" validate:"required,uuid4" example:"usr_123"`
-	AmountCents int64                `json:"amount_cents" validate:"required,gt=0" example:"120000"`
-	Description string               `json:"description" validate:"required,min=1,max=255" example:"Dinner"`
-	IncurredAt  int64                `json:"incurred_at" validate:"required,gt=0" example:"1700000000"`
-	Splits      []CreateSplitRequest `json:"splits" validate:"required,min=1,dive"`
+	PaidByUser   string               `json:"paid_by_user" validate:"required,uuid4" example:"usr_123"`
+	AmountCents  int64                `json:"amount_cents" validate:"required,gt=0" example:"120000"`
+	Description  string               `json:"description" validate:"required,min=1,max=255" example:"Dinner"`
+	IncurredAt   int64                `json:"incurred_at" validate:"required,gt=0" example:"1700000000"`
+	SplitMode    string               `json:"split_mode" validate:"omitempty,oneof=equal custom" example:"custom"`
+	Participants []string             `json:"participants" validate:"omitempty,min=1,dive,uuid4"`
+	Splits       []CreateSplitRequest `json:"splits" validate:"omitempty,min=1,dive"`
 }
 
 type CreateSplitRequest struct {
@@ -70,59 +73,41 @@ func (h *ExpenseHandler) CreateExpense(c *gin.Context) {
 		return
 	}
 
+	splitMode := strings.ToLower(strings.TrimSpace(req.SplitMode))
+	if splitMode == "" {
+		splitMode = "custom"
+	}
+	switch splitMode {
+	case "custom":
+		if len(req.Splits) == 0 {
+			writeFieldError(c, "splits", "required", "")
+			return
+		}
+	case "equal":
+		if len(req.Participants) == 0 {
+			writeFieldError(c, "participants", "required", "")
+			return
+		}
+	default:
+		writeFieldError(c, "split_mode", "oneof", "equal custom")
+		return
+	}
+
 	splits := make([]app.SplitInput, 0, len(req.Splits))
 	for _, s := range req.Splits {
 		splits = append(splits, app.SplitInput{UserID: s.UserID, AmountCents: s.AmountCents})
 	}
 
 	expense, err := h.uc.CreateExpense(c.Request.Context(), userID, app.CreateExpenseInput{
-		GroupID:     groupID,
-		PaidByUser:  req.PaidByUser,
-		AmountCents: req.AmountCents,
-		Description: req.Description,
-		IncurredAt:  req.IncurredAt,
-		Splits:      splits,
+		GroupID:      groupID,
+		PaidByUser:   req.PaidByUser,
+		AmountCents:  req.AmountCents,
+		Description:  req.Description,
+		IncurredAt:   req.IncurredAt,
+		SplitMode:    splitMode,
+		Participants: req.Participants,
+		Splits:       splits,
 	})
-	if err != nil {
-		writeError(c, err)
-		return
-	}
-
-	writeData(c, http.StatusCreated, toExpenseResponse(*expense))
-}
-
-// ListExpenses godoc
-// @Summary List expenses
-// @Tags expenses
-// @Produce json
-// @Security BearerAuth
-// @Param id path string true "group id"
-// @Param limit query int false "page size"
-// @Param offset query int false "offset"
-// @Success 200 {object} ExpenseListEnvelope
-// @Failure 400 {object} ErrorEnvelopeModel
-// @Failure 401 {object} ErrorEnvelopeModel
-// @Failure 404 {object} ErrorEnvelopeModel
-// @Failure 500 {object} ErrorEnvelopeModel
-// @Router /v1/groups/{id}/expenses [get]
-func (h *ExpenseHandler) ListExpenses(c *gin.Context) {
-	userID, ok := middleware.UserID(c)
-	if !ok {
-		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
-		return
-	}
-
-	groupID := c.Param("id")
-	if !validateUUIDParam(c, "group_id", groupID) {
-		return
-	}
-
-	params, ok := parsePagination(c)
-	if !ok {
-		return
-	}
-
-	expenses, total, err := h.uc.ListExpenses(c.Request.Context(), userID, groupID, app.Pagination{Limit: params.Limit, Offset: params.Offset})
 	if err != nil {
 		writeError(c, err)
 		return

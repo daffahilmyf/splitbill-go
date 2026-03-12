@@ -476,73 +476,6 @@ const docTemplate = `{
             }
         },
         "/v1/groups/{id}/expenses": {
-            "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "expenses"
-                ],
-                "summary": "List expenses",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "group id",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "integer",
-                        "description": "page size",
-                        "name": "limit",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "offset",
-                        "name": "offset",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/handler.ExpenseListEnvelope"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
-                        }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
-                        }
-                    }
-                }
-            },
             "post": {
                 "security": [
                     {
@@ -1488,8 +1421,7 @@ const docTemplate = `{
                 "amount_cents",
                 "description",
                 "incurred_at",
-                "paid_by_user",
-                "splits"
+                "paid_by_user"
             ],
             "properties": {
                 "amount_cents": {
@@ -1509,6 +1441,21 @@ const docTemplate = `{
                 "paid_by_user": {
                     "type": "string",
                     "example": "usr_123"
+                },
+                "participants": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "split_mode": {
+                    "type": "string",
+                    "enum": [
+                        "equal",
+                        "custom"
+                    ],
+                    "example": "custom"
                 },
                 "splits": {
                     "type": "array",
@@ -1613,20 +1560,6 @@ const docTemplate = `{
             "properties": {
                 "error": {
                     "$ref": "#/definitions/handler.APIErrorRateLimited"
-                },
-                "meta": {
-                    "$ref": "#/definitions/handler.MetaModel"
-                }
-            }
-        },
-        "handler.ExpenseListEnvelope": {
-            "type": "object",
-            "properties": {
-                "data": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/handler.ExpenseResponse"
-                    }
                 },
                 "meta": {
                     "$ref": "#/definitions/handler.MetaModel"

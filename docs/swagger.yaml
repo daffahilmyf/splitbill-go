@@ -100,6 +100,17 @@ definitions:
       paid_by_user:
         example: usr_123
         type: string
+      participants:
+        items:
+          type: string
+        minItems: 1
+        type: array
+      split_mode:
+        enum:
+        - equal
+        - custom
+        example: custom
+        type: string
       splits:
         items:
           $ref: '#/definitions/handler.CreateSplitRequest'
@@ -110,7 +121,6 @@ definitions:
     - description
     - incurred_at
     - paid_by_user
-    - splits
     type: object
   handler.CreateGroupRequest:
     properties:
@@ -178,15 +188,6 @@ definitions:
     properties:
       error:
         $ref: '#/definitions/handler.APIErrorRateLimited'
-      meta:
-        $ref: '#/definitions/handler.MetaModel'
-    type: object
-  handler.ExpenseListEnvelope:
-    properties:
-      data:
-        items:
-          $ref: '#/definitions/handler.ExpenseResponse'
-        type: array
       meta:
         $ref: '#/definitions/handler.MetaModel'
     type: object
@@ -862,49 +863,6 @@ paths:
       tags:
       - expenses
   /v1/groups/{id}/expenses:
-    get:
-      parameters:
-      - description: group id
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: page size
-        in: query
-        name: limit
-        type: integer
-      - description: offset
-        in: query
-        name: offset
-        type: integer
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/handler.ExpenseListEnvelope'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/handler.ErrorEnvelopeModel'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/handler.ErrorEnvelopeModel'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/handler.ErrorEnvelopeModel'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/handler.ErrorEnvelopeModel'
-      security:
-      - BearerAuth: []
-      summary: List expenses
-      tags:
-      - expenses
     post:
       consumes:
       - application/json
