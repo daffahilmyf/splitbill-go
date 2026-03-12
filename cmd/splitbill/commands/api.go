@@ -121,7 +121,7 @@ var apiCmd = &cobra.Command{
             IdleTimeout:  60 * time.Second,
         }
 
-        grpcServer, healthServer := grpcadapter.NewServer(scanSvc)
+        grpcServer, healthServer := grpcadapter.NewServer(scanSvc, &authadapter.Verifier{Manager: tokenManager})
         grpcListener, err := net.Listen("tcp", cfg.Server.GRPCAddr)
         if err != nil {
             return err

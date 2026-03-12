@@ -52,6 +52,7 @@ Build a production-grade Go backend focused on groups/expenses/balances with RES
 10. **Internal gRPC**
     1. Protos in `proto/splitbill/v1/*`, generated to `internal/adapter/grpc/gen`.
     2. Health service enabled; status updated on shutdown.
+    3. JWT metadata auth enforced for non-health calls.
 
 11. **Data Layer**
     1. Postgres schema: users, groups, members, expenses, splits, invites, scans, scan_results, scan_items, refresh_tokens, outbox.
@@ -61,7 +62,11 @@ Build a production-grade Go backend focused on groups/expenses/balances with RES
     1. Presigned S3 uploads, async NATS jobs, Tesseract OCR.
     2. Results via polling + webhook; 30-day retention.
 
-13. **CI & Tooling**
+13. **Queue Durability**
+    1. NATS JetStream stream `splitbill` with durable consumer.
+    2. Worker uses pull subscription and ACK/NAK for retries.
+
+14. **CI & Tooling**
     1. GitHub Actions runs `make verify-sqlc` and `go test ./...`.
     2. Docker compose provided for local Postgres, NATS, MinIO.
 

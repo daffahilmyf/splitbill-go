@@ -23,8 +23,7 @@ import (
 )
 
 type scanEvent struct {
-    ScanID  string `json:"scan_id"`
-    Attempt int    `json:"attempt"`
+    ScanID string `json:"scan_id"`
 }
 
 var workerCmd = &cobra.Command{
@@ -65,6 +64,19 @@ var workerCmd = &cobra.Command{
         }
         defer natsConn.Close()
 
+        js, err := natsConn.JetStream()
+        if err != nil {
+            return err
+        }
+
+        if _, err := js.AddStream(&nats.StreamConfig{
+            Name:     cfg.NATS.Stream,
+            Subjects: []string{"scan.ocr"},
+            Storage:  nats.FileStorage,
+        }); err != nil && err != nats.ErrStreamNameAlreadyInUse {
+            return err
+        }
+
         store, err := s3store.New(cfg.S3)
         if err != nil {
             return err
@@ -83,43 +95,48 @@ var workerCmd = &cobra.Command{
             Webhook:  sender,
         }
 
-        relay := service.NewOutboxRelay(outboxRepo, queue.NewPublisher(natsConn))
+        relay := service.NewOutboxRelay(outboxRepo, queue.NewJetStreamPublisher(js, "scan.ocr"))
 
         relayCtx, relayCancel := context.WithCancel(context.Background())
         go relay.Run(relayCtx)
 
-        sub, err := natsConn.Subscribe("scan.ocr", func(msg *nats.Msg) {
-            var evt scanEvent
-            if err := json.Unmarshal(msg.Data, &evt); err != nil {
-                logger.Warn("invalid scan event", zap.Error(err))
-                return
-            }
-
-            if evt.ScanID == "" {
-                return
-            }
-
-            if err := scanWorker.Process(context.Background(), evt.ScanID); err != nil {
-                if evt.Attempt < 3 {
-                    next := scanEvent{ScanID: evt.ScanID, Attempt: evt.Attempt + 1}
-                    backoff := time.Duration(evt.Attempt+1) * 2 * time.Second
-                    if backoff > 30*time.Second {
-                        backoff = 30 * time.Second
-                    }
-                    payload, _ := json.Marshal(next)
-                    time.AfterFunc(backoff, func() {
-                        _ = natsConn.Publish("scan.ocr", payload)
-                    })
-                }
-                logger.Warn("scan processing failed", zap.String("scan_id", evt.ScanID), zap.Int("attempt", evt.Attempt), zap.Error(err))
-                return
-            }
-        })
+        sub, err := js.PullSubscribe("scan.ocr", cfg.NATS.Consumer, nats.BindStream(cfg.NATS.Stream))
         if err != nil {
             relayCancel()
             return err
         }
-        defer sub.Unsubscribe()
+
+        go func() {
+            for {
+                msgs, err := sub.Fetch(1, nats.MaxWait(2*time.Second))
+                if err != nil {
+                    if err == nats.ErrTimeout {
+                        continue
+                    }
+                    logger.Warn("jetstream fetch failed", zap.Error(err))
+                    continue
+                }
+
+                for _, msg := range msgs {
+                    var evt scanEvent
+                    if err := json.Unmarshal(msg.Data, &evt); err != nil {
+                        _ = msg.Ack()
+                        continue
+                    }
+                    if evt.ScanID == "" {
+                        _ = msg.Ack()
+                        continue
+                    }
+
+                    if err := scanWorker.Process(context.Background(), evt.ScanID); err != nil {
+                        _ = msg.NakWithDelay(5 * time.Second)
+                        logger.Warn("scan processing failed", zap.String("scan_id", evt.ScanID), zap.Error(err))
+                        continue
+                    }
+                    _ = msg.Ack()
+                }
+            }
+        }()
 
         stop := make(chan os.Signal, 1)
         signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
