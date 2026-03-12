@@ -3,6 +3,7 @@
 import (
     "context"
     "database/sql"
+    "encoding/json"
     "errors"
 
     "github.com/daffahilmyf/split-bill-go/internal/domain"
@@ -31,6 +32,37 @@ func (r *ScanRepo) UpdateStatus(ctx context.Context, scanID string, status domai
         scanID, string(status), reason,
     )
     return err
+}
+
+func (r *ScanRepo) EnqueueProcessing(ctx context.Context, scanID string) error {
+    tx, err := r.db.BeginTx(ctx, nil)
+    if err != nil {
+        return err
+    }
+    defer func() {
+        _ = tx.Rollback()
+    }()
+
+    if _, err := tx.ExecContext(ctx,
+        `UPDATE scans SET status = $2, error_reason = $3, updated_at = now() WHERE id = $1`,
+        scanID, string(domain.ScanProcessing), "",
+    ); err != nil {
+        return err
+    }
+
+    payload, err := json.Marshal(map[string]string{"scan_id": scanID})
+    if err != nil {
+        return err
+    }
+
+    if _, err := tx.ExecContext(ctx,
+        `INSERT INTO outbox (id, event_type, payload, status) VALUES ($1, $2, $3, $4)`,
+        uuid.NewString(), "scan.ocr", payload, "pending",
+    ); err != nil {
+        return err
+    }
+
+    return tx.Commit()
 }
 
 func (r *ScanRepo) GetByID(ctx context.Context, scanID string) (*domain.Scan, error) {

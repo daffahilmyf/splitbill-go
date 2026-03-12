@@ -37,9 +37,15 @@ type InviteRepository interface {
 type ScanRepository interface {
     Create(ctx context.Context, scan *domain.Scan) error
     UpdateStatus(ctx context.Context, scanID string, status domain.ScanStatus, reason string) error
+    EnqueueProcessing(ctx context.Context, scanID string) error
     GetByID(ctx context.Context, scanID string) (*domain.Scan, error)
     SaveResult(ctx context.Context, result *domain.ScanResult, items []domain.ScanItem) error
     GetResult(ctx context.Context, scanID string) (*domain.ScanResult, []domain.ScanItem, error)
+}
+
+type OutboxRepository interface {
+    ListPending(ctx context.Context, limit int) ([]OutboxEvent, error)
+    MarkSent(ctx context.Context, id string) error
 }
 
 type TokenRepository interface {

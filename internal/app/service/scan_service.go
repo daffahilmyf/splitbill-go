@@ -15,19 +15,15 @@ import (
 type ScanService struct {
     Repo           app.ScanRepository
     Store          app.ObjectStore
-    Queue          app.Queue
     AllowedExt     map[string]struct{}
     MaxUploadBytes int64
-    QueueSubject   string
 }
 
-func NewScanService(repo app.ScanRepository, store app.ObjectStore, queue app.Queue, maxUploadBytes int64) *ScanService {
+func NewScanService(repo app.ScanRepository, store app.ObjectStore, _ app.Queue, maxUploadBytes int64) *ScanService {
     return &ScanService{
         Repo:           repo,
         Store:          store,
-        Queue:          queue,
         MaxUploadBytes: maxUploadBytes,
-        QueueSubject:   "scan.ocr",
         AllowedExt: map[string]struct{}{
             ".jpg":  {},
             ".jpeg": {},
@@ -81,12 +77,7 @@ func (s *ScanService) FinalizeScan(ctx context.Context, userID, scanID string) e
         return domain.ErrUnauthorized
     }
 
-    if err := s.Repo.UpdateStatus(ctx, scanID, domain.ScanProcessing, ""); err != nil {
-        return err
-    }
-
-    payload := []byte(scanID)
-    if err := s.Queue.Publish(ctx, s.QueueSubject, payload); err != nil {
+    if err := s.Repo.EnqueueProcessing(ctx, scanID); err != nil {
         return err
     }
 

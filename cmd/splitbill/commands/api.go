@@ -11,11 +11,11 @@ import (
     authadapter "github.com/daffahilmyf/split-bill-go/internal/adapter/auth"
     httpadapter "github.com/daffahilmyf/split-bill-go/internal/adapter/http"
     "github.com/daffahilmyf/split-bill-go/internal/adapter/notify/smtp"
-    queue "github.com/daffahilmyf/split-bill-go/internal/adapter/queue/nats"
     "github.com/daffahilmyf/split-bill-go/internal/adapter/repository/postgres"
     s3store "github.com/daffahilmyf/split-bill-go/internal/adapter/storage/s3"
     "github.com/daffahilmyf/split-bill-go/internal/app/service"
     "github.com/daffahilmyf/split-bill-go/internal/logging"
+    "github.com/daffahilmyf/split-bill-go/internal/observability"
     "github.com/daffahilmyf/split-bill-go/internal/security"
     "github.com/gin-gonic/gin"
     "github.com/nats-io/nats.go"
@@ -39,6 +39,14 @@ var apiCmd = &cobra.Command{
             return err
         }
         defer logger.Sync()
+
+        telemetryCfg := cfg.Telemetry
+        telemetryCfg.ServiceName = "splitbill-api"
+        shutdownTracing, err := observability.InitTracing(context.Background(), telemetryCfg)
+        if err != nil {
+            return err
+        }
+        defer shutdownTracing(context.Background())
 
         ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
         defer cancel()
@@ -78,7 +86,7 @@ var apiCmd = &cobra.Command{
         authSvc := service.NewAuthService(users, tokens, tokenManager)
         groupSvc := service.NewGroupService(groups, members, invites, notifier)
         expenseSvc := service.NewExpenseService(expenses)
-        scanSvc := service.NewScanService(scans, store, queue.NewPublisher(natsConn), 5*1024*1024)
+        scanSvc := service.NewScanService(scans, store, nil, 5*1024*1024)
 
         router := httpadapter.NewRouter(&httpadapter.Server{
             Auth:     authSvc,
