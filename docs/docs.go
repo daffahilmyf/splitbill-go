@@ -704,7 +704,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "expenses"
+                    "expense-items"
                 ],
                 "summary": "Create itemized expense",
                 "parameters": [

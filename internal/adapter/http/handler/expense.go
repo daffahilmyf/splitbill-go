@@ -138,7 +138,7 @@ func (h *ExpenseHandler) CreateExpense(c *gin.Context) {
 
 // CreateItemizedExpense godoc
 // @Summary Create itemized expense
-// @Tags expenses
+// @Tags expense-items
 // @Accept json
 // @Produce json
 // @Param Idempotency-Key header string false "Idempotency key"
@@ -542,4 +542,5 @@ func (h *ExpenseHandler) GetBalances(c *gin.Context) {
 
 	writeDataWithMeta(c, http.StatusOK, resp, metaWithPagination(c, params, total))
 }
+
 

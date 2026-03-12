@@ -1258,7 +1258,7 @@ paths:
       - BearerAuth: []
       summary: Create itemized expense
       tags:
-      - expenses
+      - expense-items
   /v1/groups/{id}/invites:
     get:
       parameters:
