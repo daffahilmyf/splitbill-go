@@ -107,18 +107,12 @@ func (s *GroupService) GetGroup(ctx context.Context, userID, groupID string) (*d
 		return nil, err
 	}
 
-	group, err := s.requireOwner(ctx, groupID, userID)
+	group, err := s.Groups.GetByID(ctx, groupID)
 	if err != nil {
 		recordSpanError(span, err)
 		return nil, err
 	}
 
-	if err := s.Groups.UpdateName(ctx, groupID, input.Name); err != nil {
-		recordSpanError(span, err)
-		return nil, err
-	}
-
-	group.Name = input.Name
 	return group, nil
 }
 
@@ -126,21 +120,21 @@ func (s *GroupService) LeaveGroup(ctx context.Context, userID, groupID string) e
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "group.leave")
 	defer span.End()
 
-	group, err := s.requireOwner(ctx, groupID, userID)
+	group, err := s.Groups.GetByID(ctx, groupID)
 	if err != nil {
 		recordSpanError(span, err)
-		return nil, err
+		return err
 	}
-	if input.UserID == group.OwnerID {
-		return domain.ErrOwnerRemove
+	if group.OwnerID == userID {
+		return domain.ErrOwnerTransfer
 	}
 
-	if _, err := s.Members.GetRole(ctx, input.GroupID, input.UserID); err != nil {
+	if err := s.requireMember(ctx, groupID, userID); err != nil {
 		recordSpanError(span, err)
 		return err
 	}
 
-	if err := s.Members.Delete(ctx, input.GroupID, input.UserID); err != nil {
+	if err := s.Members.Delete(ctx, groupID, userID); err != nil {
 		recordSpanError(span, err)
 		return err
 	}
@@ -281,6 +275,32 @@ func (s *GroupService) ExpireInvite(ctx context.Context, userID, inviteID string
 	}
 
 	return updated, nil
+}
+
+func (s *GroupService) RemoveMember(ctx context.Context, userID string, input app.RemoveMemberInput) error {
+	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "group.remove_member")
+	defer span.End()
+
+	group, err := s.requireOwner(ctx, input.GroupID, userID)
+	if err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+	if input.UserID == group.OwnerID {
+		return domain.ErrOwnerRemove
+	}
+
+	if _, err := s.Members.GetRole(ctx, input.GroupID, input.UserID); err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+
+	if err := s.Members.Delete(ctx, input.GroupID, input.UserID); err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+
+	return nil
 }
 
 func (s *GroupService) AddMember(ctx context.Context, userID string, input app.AddMemberInput) error {

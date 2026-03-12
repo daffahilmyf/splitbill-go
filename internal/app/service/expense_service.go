@@ -22,6 +22,14 @@ type ExpenseService struct {
 	Members app.MembershipRepository
 }
 
+func splitUserIDs(splits []domain.Split) []string {
+	ids := make([]string, 0, len(splits))
+	for _, s := range splits {
+		ids = append(ids, s.UserID)
+	}
+	return ids
+}
+
 func validateIncurredAt(now time.Time, input int64) (time.Time, error) {
 	if input == 0 {
 		return now.UTC(), nil
