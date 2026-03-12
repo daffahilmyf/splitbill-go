@@ -39,26 +39,26 @@ type CreateSplitRequest struct {
 // @Security BearerAuth
 // @Param id path string true "group id"
 // @Param request body CreateExpenseRequest true "create expense payload"
-// @Success 201 {object} ExpenseModel
-// @Failure 400 {object} ErrorBadRequest
-// @Failure 401 {object} ErrorUnauthorized
-// @Failure 404 {object} ErrorNotFound
-// @Failure 500 {object} ErrorInternal
+// @Success 201 {object} ExpenseResponseEnvelope
+// @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 404 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/groups/{id}/expenses [post]
 func (h *ExpenseHandler) CreateExpense(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, ErrorResponse{Error: "unauthorized"})
+		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
 		return
 	}
 
 	var req CreateExpenseRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid payload"})
+		writeBindError(c)
 		return
 	}
 	if err := h.validate.Struct(req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid payload"})
+		writeValidationError(c, err)
 		return
 	}
 
@@ -80,7 +80,7 @@ func (h *ExpenseHandler) CreateExpense(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, expense)
+	writeData(c, http.StatusCreated, toExpenseResponse(*expense))
 }
 
 // ListExpenses godoc
@@ -89,15 +89,15 @@ func (h *ExpenseHandler) CreateExpense(c *gin.Context) {
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "group id"
-// @Success 200 {array} ExpenseModel
-// @Failure 401 {object} ErrorUnauthorized
-// @Failure 404 {object} ErrorNotFound
-// @Failure 500 {object} ErrorInternal
+// @Success 200 {object} ExpenseListEnvelope
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 404 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/groups/{id}/expenses [get]
 func (h *ExpenseHandler) ListExpenses(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, ErrorResponse{Error: "unauthorized"})
+		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
 		return
 	}
 
@@ -107,7 +107,12 @@ func (h *ExpenseHandler) ListExpenses(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, expenses)
+	resp := make([]ExpenseResponse, 0, len(expenses))
+	for _, e := range expenses {
+		resp = append(resp, toExpenseResponse(e))
+	}
+
+	writeData(c, http.StatusOK, resp)
 }
 
 // GetBalances godoc
@@ -116,15 +121,15 @@ func (h *ExpenseHandler) ListExpenses(c *gin.Context) {
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "group id"
-// @Success 200 {array} BalanceModel
-// @Failure 401 {object} ErrorUnauthorized
-// @Failure 404 {object} ErrorNotFound
-// @Failure 500 {object} ErrorInternal
+// @Success 200 {object} BalanceListEnvelope
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 404 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/groups/{id}/balances [get]
 func (h *ExpenseHandler) GetBalances(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, ErrorResponse{Error: "unauthorized"})
+		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
 		return
 	}
 
@@ -134,5 +139,10 @@ func (h *ExpenseHandler) GetBalances(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, balances)
+	resp := make([]BalanceResponse, 0, len(balances))
+	for _, b := range balances {
+		resp = append(resp, toBalanceResponse(b))
+	}
+
+	writeData(c, http.StatusOK, resp)
 }

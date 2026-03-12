@@ -1,118 +1,171 @@
 package handler
 
-type ErrorBadRequest struct {
-	Error string `json:"error" example:"invalid payload"`
+// Error responses
+
+type ErrorEnvelopeModel struct {
+	Error APIError `json:"error"`
 }
 
-type ErrorUnauthorized struct {
-	Error string `json:"error" example:"unauthorized"`
+// Common models
+
+type MoneyResponse struct {
+	AmountCents int64  `json:"amount_cents" example:"12345"`
+	Currency    string `json:"currency" example:"USD"`
 }
 
-type ErrorNotFound struct {
-	Error string `json:"error" example:"resource not found"`
+// Auth
+
+type AuthResponse struct {
+	AccessToken  string `json:"access_token" example:"access_token"`
+	RefreshToken string `json:"refresh_token" example:"refresh_token"`
+	TokenType    string `json:"token_type" example:"Bearer"`
+	ExpiresInSec int    `json:"expires_in_sec" example:"900"`
 }
 
-type ErrorConflict struct {
-	Error string `json:"error" example:"conflict"`
+type AuthResponseEnvelope struct {
+	Data AuthResponse `json:"data"`
 }
 
-type ErrorInternal struct {
-	Error string `json:"error" example:"internal error"`
+type MeResponse struct {
+	ID          string `json:"id" example:"usr_123"`
+	Email       string `json:"email" example:"user@example.com"`
+	DisplayName string `json:"display_name" example:"Daffa"`
 }
 
-type MoneyModel struct {
-	Amount   int64  `json:"Amount" example:"12345"`
-	Currency string `json:"Currency" example:"USD"`
+type MeResponseEnvelope struct {
+	Data MeResponse `json:"data"`
 }
 
-type GroupModel struct {
-	ID        string `json:"ID" example:"grp_123"`
-	Name      string `json:"Name" example:"Trip Bali"`
-	OwnerID   string `json:"OwnerID" example:"usr_123"`
-	CreatedAt string `json:"CreatedAt" example:"2026-03-12T04:00:00Z"`
+// Groups
+
+type GroupResponse struct {
+	ID        string `json:"id" example:"grp_123"`
+	Name      string `json:"name" example:"Trip Bali"`
+	OwnerID   string `json:"owner_id" example:"usr_123"`
+	CreatedAt string `json:"created_at" example:"2026-03-12T04:00:00Z"`
 }
 
-type MembershipModel struct {
-	ID        string `json:"ID" example:"mem_123"`
-	GroupID   string `json:"GroupID" example:"grp_123"`
-	UserID    string `json:"UserID" example:"usr_123"`
-	Role      string `json:"Role" example:"owner"`
-	CreatedAt string `json:"CreatedAt" example:"2026-03-12T04:00:00Z"`
+type GroupResponseEnvelope struct {
+	Data GroupResponse `json:"data"`
 }
 
-type InviteModel struct {
-	ID         string `json:"ID" example:"inv_123"`
-	GroupID    string `json:"GroupID" example:"grp_123"`
-	Email      string `json:"Email" example:"user@example.com"`
-	Token      string `json:"Token" example:"inv_token"`
-	Status     string `json:"Status" example:"pending"`
-	ExpiresAt  string `json:"ExpiresAt" example:"2026-03-13T04:00:00Z"`
-	CreatedAt  string `json:"CreatedAt" example:"2026-03-12T04:00:00Z"`
-	AcceptedAt string `json:"AcceptedAt" example:""`
+type GroupListEnvelope struct {
+	Data []GroupResponse `json:"data"`
 }
 
-type SplitModel struct {
-	ID        string     `json:"ID" example:"spl_123"`
-	ExpenseID string     `json:"ExpenseID" example:"exp_123"`
-	UserID    string     `json:"UserID" example:"usr_123"`
-	Amount    MoneyModel `json:"Amount"`
+type MembershipResponse struct {
+	ID        string `json:"id" example:"mem_123"`
+	GroupID   string `json:"group_id" example:"grp_123"`
+	UserID    string `json:"user_id" example:"usr_123"`
+	Role      string `json:"role" example:"owner"`
+	CreatedAt string `json:"created_at" example:"2026-03-12T04:00:00Z"`
 }
 
-type ExpenseModel struct {
-	ID          string       `json:"ID" example:"exp_123"`
-	GroupID     string       `json:"GroupID" example:"grp_123"`
-	PaidByUser  string       `json:"PaidByUser" example:"usr_123"`
-	Amount      MoneyModel   `json:"Amount"`
-	Description string       `json:"Description" example:"Dinner"`
-	IncurredAt  string       `json:"IncurredAt" example:"2026-03-12T04:00:00Z"`
-	CreatedAt   string       `json:"CreatedAt" example:"2026-03-12T04:00:00Z"`
-	Splits      []SplitModel `json:"Splits"`
+type MembershipListEnvelope struct {
+	Data []MembershipResponse `json:"data"`
 }
 
-type BalanceModel struct {
-	UserID string     `json:"UserID" example:"usr_123"`
-	Amount MoneyModel `json:"Amount"`
+type InviteResponse struct {
+	ID         string `json:"id" example:"inv_123"`
+	GroupID    string `json:"group_id" example:"grp_123"`
+	Email      string `json:"email" example:"user@example.com"`
+	Token      string `json:"token" example:"inv_token"`
+	Status     string `json:"status" example:"pending"`
+	ExpiresAt  string `json:"expires_at" example:"2026-03-13T04:00:00Z"`
+	CreatedAt  string `json:"created_at" example:"2026-03-12T04:00:00Z"`
+	AcceptedAt string `json:"accepted_at" example:""`
 }
 
-type ScanModel struct {
-	ID          string `json:"ID" example:"scan_123"`
-	UserID      string `json:"UserID" example:"usr_123"`
-	FileKey     string `json:"FileKey" example:"receipts/scan_123.png"`
-	Status      string `json:"Status" example:"pending"`
-	WebhookURL  string `json:"WebhookURL" example:""`
-	ErrorReason string `json:"ErrorReason" example:""`
-	CreatedAt   string `json:"CreatedAt" example:"2026-03-12T04:00:00Z"`
-	UpdatedAt   string `json:"UpdatedAt" example:"2026-03-12T04:00:00Z"`
+type InviteResponseEnvelope struct {
+	Data InviteResponse `json:"data"`
 }
 
-type ScanResultModel struct {
-	ScanID     string     `json:"ScanID" example:"scan_123"`
-	Merchant   string     `json:"Merchant" example:"Cafe"`
-	Date       string     `json:"Date" example:"2026-03-12T00:00:00Z"`
-	Subtotal   MoneyModel `json:"Subtotal"`
-	Tax        MoneyModel `json:"Tax"`
-	Tip        MoneyModel `json:"Tip"`
-	Total      MoneyModel `json:"Total"`
-	Confidence float64    `json:"Confidence" example:"0.92"`
-	ParsedAt   string     `json:"ParsedAt" example:"2026-03-12T04:01:00Z"`
+// Expenses
+
+type SplitResponse struct {
+	ID        string        `json:"id" example:"spl_123"`
+	ExpenseID string        `json:"expense_id" example:"exp_123"`
+	UserID    string        `json:"user_id" example:"usr_123"`
+	Amount    MoneyResponse `json:"amount"`
 }
 
-type ScanItemModel struct {
-	ScanID     string     `json:"ScanID" example:"scan_123"`
-	Name       string     `json:"Name" example:"Latte"`
-	Quantity   int        `json:"Quantity" example:"1"`
-	Amount     MoneyModel `json:"Amount"`
-	LineNo     int        `json:"LineNo" example:"1"`
-	Confidence float64    `json:"Confidence" example:"0.9"`
+type ExpenseResponse struct {
+	ID          string          `json:"id" example:"exp_123"`
+	GroupID     string          `json:"group_id" example:"grp_123"`
+	PaidByUser  string          `json:"paid_by_user" example:"usr_123"`
+	Amount      MoneyResponse   `json:"amount"`
+	Description string          `json:"description" example:"Dinner"`
+	IncurredAt  string          `json:"incurred_at" example:"2026-03-12T04:00:00Z"`
+	CreatedAt   string          `json:"created_at" example:"2026-03-12T04:00:00Z"`
+	Splits      []SplitResponse `json:"splits"`
+}
+
+type ExpenseResponseEnvelope struct {
+	Data ExpenseResponse `json:"data"`
+}
+
+type ExpenseListEnvelope struct {
+	Data []ExpenseResponse `json:"data"`
+}
+
+type BalanceResponse struct {
+	UserID string        `json:"user_id" example:"usr_123"`
+	Amount MoneyResponse `json:"amount"`
+}
+
+type BalanceListEnvelope struct {
+	Data []BalanceResponse `json:"data"`
+}
+
+// Scans
+
+type ScanResponse struct {
+	ID          string `json:"id" example:"scan_123"`
+	UserID      string `json:"user_id" example:"usr_123"`
+	FileKey     string `json:"file_key" example:"receipts/scan_123.png"`
+	Status      string `json:"status" example:"pending"`
+	WebhookURL  string `json:"webhook_url" example:""`
+	ErrorReason string `json:"error_reason" example:""`
+	CreatedAt   string `json:"created_at" example:"2026-03-12T04:00:00Z"`
+	UpdatedAt   string `json:"updated_at" example:"2026-03-12T04:00:00Z"`
+}
+
+type ScanResultResponse struct {
+	ScanID     string        `json:"scan_id" example:"scan_123"`
+	Merchant   string        `json:"merchant" example:"Cafe"`
+	Date       string        `json:"date" example:"2026-03-12T00:00:00Z"`
+	Subtotal   MoneyResponse `json:"subtotal"`
+	Tax        MoneyResponse `json:"tax"`
+	Tip        MoneyResponse `json:"tip"`
+	Total      MoneyResponse `json:"total"`
+	Confidence float64       `json:"confidence" example:"0.92"`
+	ParsedAt   string        `json:"parsed_at" example:"2026-03-12T04:01:00Z"`
+}
+
+type ScanItemResponse struct {
+	ScanID     string        `json:"scan_id" example:"scan_123"`
+	Name       string        `json:"name" example:"Latte"`
+	Quantity   int           `json:"quantity" example:"1"`
+	Amount     MoneyResponse `json:"amount"`
+	LineNo     int           `json:"line_no" example:"1"`
+	Confidence float64       `json:"confidence" example:"0.9"`
 }
 
 type ScanCreateResponse struct {
-	Scan      ScanModel `json:"scan"`
-	UploadURL string    `json:"upload_url" example:"https://s3.local/upload"`
+	Scan      ScanResponse `json:"scan"`
+	UploadURL string       `json:"upload_url" example:"https://s3.local/upload"`
+}
+
+type ScanCreateEnvelope struct {
+	Data ScanCreateResponse `json:"data"`
 }
 
 type ScanGetResponse struct {
-	Scan   ScanModel       `json:"scan"`
-	Result ScanResultModel `json:"result"`
-	Items  []ScanItemModel `json:"items"`
+	Scan   ScanResponse        `json:"scan"`
+	Result *ScanResultResponse `json:"result,omitempty"`
+	Items  []ScanItemResponse  `json:"items"`
+}
+
+type ScanGetEnvelope struct {
+	Data ScanGetResponse `json:"data"`
 }

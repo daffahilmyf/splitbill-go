@@ -30,6 +30,7 @@ type Server struct {
 func NewRouter(srv *Server) *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Recovery())
+	r.Use(middleware.EnforceJSON())
 	r.Use(otelgin.Middleware("splitbill-api"))
 	r.Use(middleware.RequestID())
 	r.Use(middleware.Logging(srv.Logger))

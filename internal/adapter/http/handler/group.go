@@ -30,11 +30,6 @@ type CreateInviteRequest struct {
 	Email string `json:"email" validate:"required,email" example:"user@example.com"`
 }
 
-type GroupResponse struct {
-	ID   string `json:"id" example:"grp_123"`
-	Name string `json:"name" example:"Trip Bali"`
-}
-
 // CreateGroup godoc
 // @Summary Create group
 // @Tags groups
@@ -42,25 +37,25 @@ type GroupResponse struct {
 // @Produce json
 // @Security BearerAuth
 // @Param request body CreateGroupRequest true "create group payload"
-// @Success 201 {object} GroupResponse
-// @Failure 400 {object} ErrorBadRequest
-// @Failure 401 {object} ErrorUnauthorized
-// @Failure 500 {object} ErrorInternal
+// @Success 201 {object} GroupResponseEnvelope
+// @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/groups [post]
 func (h *GroupHandler) CreateGroup(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, ErrorResponse{Error: "unauthorized"})
+		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
 		return
 	}
 
 	var req CreateGroupRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid payload"})
+		writeBindError(c)
 		return
 	}
 	if err := h.validate.Struct(req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid payload"})
+		writeValidationError(c, err)
 		return
 	}
 
@@ -70,7 +65,7 @@ func (h *GroupHandler) CreateGroup(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, GroupResponse{ID: group.ID, Name: group.Name})
+	writeData(c, http.StatusCreated, toGroupResponse(*group))
 }
 
 // ListGroups godoc
@@ -78,14 +73,14 @@ func (h *GroupHandler) CreateGroup(c *gin.Context) {
 // @Tags groups
 // @Produce json
 // @Security BearerAuth
-// @Success 200 {array} GroupModel
-// @Failure 401 {object} ErrorUnauthorized
-// @Failure 500 {object} ErrorInternal
+// @Success 200 {object} GroupListEnvelope
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/groups [get]
 func (h *GroupHandler) ListGroups(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, ErrorResponse{Error: "unauthorized"})
+		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
 		return
 	}
 
@@ -95,7 +90,12 @@ func (h *GroupHandler) ListGroups(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, groups)
+	resp := make([]GroupResponse, 0, len(groups))
+	for _, g := range groups {
+		resp = append(resp, toGroupResponse(g))
+	}
+
+	writeData(c, http.StatusOK, resp)
 }
 
 // GetGroup godoc
@@ -104,15 +104,15 @@ func (h *GroupHandler) ListGroups(c *gin.Context) {
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "group id"
-// @Success 200 {object} GroupModel
-// @Failure 401 {object} ErrorUnauthorized
-// @Failure 404 {object} ErrorNotFound
-// @Failure 500 {object} ErrorInternal
+// @Success 200 {object} GroupResponseEnvelope
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 404 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/groups/{id} [get]
 func (h *GroupHandler) GetGroup(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, ErrorResponse{Error: "unauthorized"})
+		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
 		return
 	}
 
@@ -123,7 +123,7 @@ func (h *GroupHandler) GetGroup(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, group)
+	writeData(c, http.StatusOK, toGroupResponse(*group))
 }
 
 // AddMember godoc
@@ -134,25 +134,25 @@ func (h *GroupHandler) GetGroup(c *gin.Context) {
 // @Param id path string true "group id"
 // @Param request body AddMemberRequest true "add member payload"
 // @Success 204
-// @Failure 400 {object} ErrorBadRequest
-// @Failure 401 {object} ErrorUnauthorized
-// @Failure 404 {object} ErrorNotFound
-// @Failure 500 {object} ErrorInternal
+// @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 404 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/groups/{id}/members [post]
 func (h *GroupHandler) AddMember(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, ErrorResponse{Error: "unauthorized"})
+		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
 		return
 	}
 
 	var req AddMemberRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid payload"})
+		writeBindError(c)
 		return
 	}
 	if err := h.validate.Struct(req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid payload"})
+		writeValidationError(c, err)
 		return
 	}
 
@@ -170,15 +170,15 @@ func (h *GroupHandler) AddMember(c *gin.Context) {
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "group id"
-// @Success 200 {array} MembershipModel
-// @Failure 401 {object} ErrorUnauthorized
-// @Failure 404 {object} ErrorNotFound
-// @Failure 500 {object} ErrorInternal
+// @Success 200 {object} MembershipListEnvelope
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 404 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/groups/{id}/members [get]
 func (h *GroupHandler) ListMembers(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, ErrorResponse{Error: "unauthorized"})
+		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
 		return
 	}
 
@@ -188,7 +188,12 @@ func (h *GroupHandler) ListMembers(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, members)
+	resp := make([]MembershipResponse, 0, len(members))
+	for _, m := range members {
+		resp = append(resp, toMembershipResponse(m))
+	}
+
+	writeData(c, http.StatusOK, resp)
 }
 
 // CreateInvite godoc
@@ -199,26 +204,26 @@ func (h *GroupHandler) ListMembers(c *gin.Context) {
 // @Security BearerAuth
 // @Param id path string true "group id"
 // @Param request body CreateInviteRequest true "invite payload"
-// @Success 201 {object} InviteModel
-// @Failure 400 {object} ErrorBadRequest
-// @Failure 401 {object} ErrorUnauthorized
-// @Failure 404 {object} ErrorNotFound
-// @Failure 500 {object} ErrorInternal
+// @Success 201 {object} InviteResponseEnvelope
+// @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 404 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/groups/{id}/invites [post]
 func (h *GroupHandler) CreateInvite(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, ErrorResponse{Error: "unauthorized"})
+		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
 		return
 	}
 
 	var req CreateInviteRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid payload"})
+		writeBindError(c)
 		return
 	}
 	if err := h.validate.Struct(req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid payload"})
+		writeValidationError(c, err)
 		return
 	}
 
@@ -228,5 +233,5 @@ func (h *GroupHandler) CreateInvite(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, invite)
+	writeData(c, http.StatusCreated, toInviteResponse(*invite))
 }

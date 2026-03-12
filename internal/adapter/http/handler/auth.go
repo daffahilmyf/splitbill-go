@@ -33,19 +33,6 @@ type RefreshRequest struct {
 	RefreshToken string `json:"refresh_token" validate:"required" example:"refresh_token"`
 }
 
-type AuthResponse struct {
-	AccessToken  string `json:"access_token" example:"access_token"`
-	RefreshToken string `json:"refresh_token" example:"refresh_token"`
-	TokenType    string `json:"token_type" example:"Bearer"`
-	ExpiresInSec int    `json:"expires_in_sec" example:"900"`
-}
-
-type MeResponse struct {
-	ID          string `json:"id" example:"usr_123"`
-	Email       string `json:"email" example:"user@example.com"`
-	DisplayName string `json:"display_name" example:"Daffa"`
-}
-
 // Register godoc
 // @Summary Register user
 // @Description Register a new user and return tokens
@@ -53,19 +40,19 @@ type MeResponse struct {
 // @Accept json
 // @Produce json
 // @Param request body RegisterRequest true "register payload"
-// @Success 201 {object} AuthResponse
-// @Failure 400 {object} ErrorBadRequest
-// @Failure 409 {object} ErrorConflict
-// @Failure 500 {object} ErrorInternal
+// @Success 201 {object} AuthResponseEnvelope
+// @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 409 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/auth/register [post]
 func (h *AuthHandler) Register(c *gin.Context) {
 	var req RegisterRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid payload"})
+		writeBindError(c)
 		return
 	}
 	if err := h.validate.Struct(req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid payload"})
+		writeValidationError(c, err)
 		return
 	}
 
@@ -79,7 +66,7 @@ func (h *AuthHandler) Register(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, AuthResponse{
+	writeData(c, http.StatusCreated, AuthResponse{
 		AccessToken:  tokens.AccessToken,
 		RefreshToken: tokens.RefreshToken,
 		TokenType:    "Bearer",
@@ -94,19 +81,19 @@ func (h *AuthHandler) Register(c *gin.Context) {
 // @Accept json
 // @Produce json
 // @Param request body LoginRequest true "login payload"
-// @Success 200 {object} AuthResponse
-// @Failure 400 {object} ErrorBadRequest
-// @Failure 401 {object} ErrorUnauthorized
-// @Failure 500 {object} ErrorInternal
+// @Success 200 {object} AuthResponseEnvelope
+// @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/auth/login [post]
 func (h *AuthHandler) Login(c *gin.Context) {
 	var req LoginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid payload"})
+		writeBindError(c)
 		return
 	}
 	if err := h.validate.Struct(req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid payload"})
+		writeValidationError(c, err)
 		return
 	}
 
@@ -116,7 +103,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, AuthResponse{
+	writeData(c, http.StatusOK, AuthResponse{
 		AccessToken:  tokens.AccessToken,
 		RefreshToken: tokens.RefreshToken,
 		TokenType:    "Bearer",
@@ -131,19 +118,19 @@ func (h *AuthHandler) Login(c *gin.Context) {
 // @Accept json
 // @Produce json
 // @Param request body RefreshRequest true "refresh payload"
-// @Success 200 {object} AuthResponse
-// @Failure 400 {object} ErrorBadRequest
-// @Failure 401 {object} ErrorUnauthorized
-// @Failure 500 {object} ErrorInternal
+// @Success 200 {object} AuthResponseEnvelope
+// @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/auth/refresh [post]
 func (h *AuthHandler) Refresh(c *gin.Context) {
 	var req RefreshRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid payload"})
+		writeBindError(c)
 		return
 	}
 	if err := h.validate.Struct(req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid payload"})
+		writeValidationError(c, err)
 		return
 	}
 
@@ -153,7 +140,7 @@ func (h *AuthHandler) Refresh(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, AuthResponse{
+	writeData(c, http.StatusOK, AuthResponse{
 		AccessToken:  tokens.AccessToken,
 		RefreshToken: tokens.RefreshToken,
 		TokenType:    "Bearer",
@@ -166,14 +153,14 @@ func (h *AuthHandler) Refresh(c *gin.Context) {
 // @Tags auth
 // @Produce json
 // @Security BearerAuth
-// @Success 200 {object} MeResponse
-// @Failure 401 {object} ErrorUnauthorized
-// @Failure 500 {object} ErrorInternal
+// @Success 200 {object} MeResponseEnvelope
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/me [get]
 func (h *AuthHandler) Me(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, ErrorResponse{Error: "unauthorized"})
+		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
 		return
 	}
 
@@ -183,7 +170,7 @@ func (h *AuthHandler) Me(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, MeResponse{
+	writeData(c, http.StatusOK, MeResponse{
 		ID:          user.ID,
 		Email:       user.Email,
 		DisplayName: user.DisplayName,

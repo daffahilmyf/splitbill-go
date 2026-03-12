@@ -31,25 +31,25 @@ type CreateScanRequest struct {
 // @Produce json
 // @Security BearerAuth
 // @Param request body CreateScanRequest true "create scan payload"
-// @Success 201 {object} ScanCreateResponse
-// @Failure 400 {object} ErrorBadRequest
-// @Failure 401 {object} ErrorUnauthorized
-// @Failure 500 {object} ErrorInternal
+// @Success 201 {object} ScanCreateEnvelope
+// @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/scans [post]
 func (h *ScanHandler) CreateScan(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, ErrorResponse{Error: "unauthorized"})
+		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
 		return
 	}
 
 	var req CreateScanRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid payload"})
+		writeBindError(c)
 		return
 	}
 	if err := h.validate.Struct(req); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid payload"})
+		writeValidationError(c, err)
 		return
 	}
 
@@ -63,9 +63,9 @@ func (h *ScanHandler) CreateScan(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, gin.H{
-		"scan":       res.Scan,
-		"upload_url": res.UploadURL,
+	writeData(c, http.StatusCreated, ScanCreateResponse{
+		Scan:      toScanResponse(*res.Scan),
+		UploadURL: res.UploadURL,
 	})
 }
 
@@ -75,14 +75,14 @@ func (h *ScanHandler) CreateScan(c *gin.Context) {
 // @Security BearerAuth
 // @Param id path string true "scan id"
 // @Success 204
-// @Failure 401 {object} ErrorUnauthorized
-// @Failure 404 {object} ErrorNotFound
-// @Failure 500 {object} ErrorInternal
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 404 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/scans/{id}/finalize [post]
 func (h *ScanHandler) FinalizeScan(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, ErrorResponse{Error: "unauthorized"})
+		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
 		return
 	}
 
@@ -100,15 +100,15 @@ func (h *ScanHandler) FinalizeScan(c *gin.Context) {
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "scan id"
-// @Success 200 {object} ScanGetResponse
-// @Failure 401 {object} ErrorUnauthorized
-// @Failure 404 {object} ErrorNotFound
-// @Failure 500 {object} ErrorInternal
+// @Success 200 {object} ScanGetEnvelope
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 404 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/scans/{id} [get]
 func (h *ScanHandler) GetScan(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, ErrorResponse{Error: "unauthorized"})
+		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
 		return
 	}
 
@@ -118,9 +118,9 @@ func (h *ScanHandler) GetScan(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"scan":   scan,
-		"result": result,
-		"items":  items,
+	writeData(c, http.StatusOK, ScanGetResponse{
+		Scan:   toScanResponse(*scan),
+		Result: toScanResultResponse(result),
+		Items:  toScanItemResponses(items),
 	})
 }
