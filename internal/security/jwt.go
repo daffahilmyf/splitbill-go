@@ -56,10 +56,13 @@ func (m *TokenManager) GenerateAccessToken(userID string) (string, int) {
 }
 
 func (m *TokenManager) Verify(tokenString string) (string, error) {
-    token, err := jwt.ParseWithClaims(tokenString, &jwt.RegisteredClaims{}, func(t *jwt.Token) (interface{}, error) {
-        if t.Method != jwt.SigningMethodRS256 {
-            return nil, fmt.Errorf("invalid signing method")
-        }
+    parser := jwt.NewParser(
+        jwt.WithValidMethods([]string{jwt.SigningMethodRS256.Alg()}),
+        jwt.WithIssuer(m.issuer),
+        jwt.WithAudience(m.audience),
+    )
+
+    token, err := parser.ParseWithClaims(tokenString, &jwt.RegisteredClaims{}, func(_ *jwt.Token) (interface{}, error) {
         return m.publicKey, nil
     })
     if err != nil {
@@ -69,18 +72,6 @@ func (m *TokenManager) Verify(tokenString string) (string, error) {
     claims, ok := token.Claims.(*jwt.RegisteredClaims)
     if !ok || !token.Valid {
         return "", fmt.Errorf("invalid token")
-    }
-
-    if err := claims.Valid(); err != nil {
-        return "", err
-    }
-
-    if claims.Issuer != m.issuer {
-        return "", fmt.Errorf("invalid issuer")
-    }
-
-    if len(claims.Audience) == 0 || claims.Audience[0] != m.audience {
-        return "", fmt.Errorf("invalid audience")
     }
 
     return claims.Subject, nil
