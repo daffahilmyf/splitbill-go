@@ -24,6 +24,7 @@ type GroupRepository interface {
 type MembershipRepository interface {
 	Add(ctx context.Context, membership *domain.Membership) error
 	ListByGroup(ctx context.Context, groupID string, pagination Pagination) ([]domain.Membership, int, error)
+	ListByGroupAll(ctx context.Context, groupID string) ([]domain.Membership, error)
 	CountByGroup(ctx context.Context, groupID string) (int, error)
 	GetRole(ctx context.Context, groupID, userID string) (string, error)
 	UpdateRole(ctx context.Context, groupID, userID, role string) error
@@ -38,6 +39,7 @@ type ExpenseRepository interface {
 	ListByGroupAll(ctx context.Context, groupID string) ([]domain.Expense, error)
 	ListBalancesByGroup(ctx context.Context, groupID string, pagination Pagination) ([]Balance, int, error)
 	ListSplitsByExpense(ctx context.Context, expenseID string) ([]domain.Split, error)
+	GetExpenseByID(ctx context.Context, expenseID string) (*domain.Expense, error)
 	CreatePayment(ctx context.Context, payment *domain.Payment) error
 	ListPaymentsByGroup(ctx context.Context, groupID string, pagination Pagination) ([]domain.Payment, int, error)
 }

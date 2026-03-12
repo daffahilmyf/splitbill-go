@@ -91,7 +91,7 @@ var apiCmd = &cobra.Command{
 		}
 		authSvc := service.NewAuthService(users, tokens, tokenManager)
 		groupSvc := service.NewGroupService(groups, members, invites, users, notifier)
-		expenseSvc := service.NewExpenseService(expenses)
+		expenseSvc := service.NewExpenseService(expenses, members)
 		scanSvc := service.NewScanService(scans, store, nil, 5*1024*1024)
 
 		idempotency := postgres.NewIdempotencyRepo(db)

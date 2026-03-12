@@ -91,7 +91,7 @@ func NewRouter(srv *Server) *gin.Engine {
 	protected.POST("/groups/:id/expenses", middleware.Idempotency(srv.Idempotency), expenseHandler.CreateExpense)
 	protected.GET("/groups/:id/expenses", expenseHandler.ListExpenses)
 	protected.PUT("/groups/:id/expenses/:expense_id", middleware.Idempotency(srv.Idempotency), expenseHandler.UpdateExpense)
-	protected.DELETE("/groups/:id/expenses/:expense_id", expenseHandler.DeleteExpense)
+	protected.DELETE("/groups/:id/expenses/:expense_id", middleware.Idempotency(srv.Idempotency), expenseHandler.DeleteExpense)
 	protected.POST("/groups/:id/payments", middleware.Idempotency(srv.Idempotency), expenseHandler.CreatePayment)
 	protected.GET("/groups/:id/payments", expenseHandler.ListPayments)
 	protected.GET("/groups/:id/balances", expenseHandler.GetBalances)

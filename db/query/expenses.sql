@@ -112,3 +112,8 @@ LIMIT $2 OFFSET $3;
 
 
 
+-- name: GetExpenseByID :one
+SELECT id, group_id, paid_by_user, amount_cents, description, incurred_at, created_at
+FROM expenses
+WHERE id = $1;
+

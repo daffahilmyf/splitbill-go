@@ -145,6 +145,27 @@ func (q *Queries) DeleteExpenseSplitsByExpense(ctx context.Context, expenseID uu
 	return err
 }
 
+const getExpenseByID = `-- name: GetExpenseByID :one
+SELECT id, group_id, paid_by_user, amount_cents, description, incurred_at, created_at
+FROM expenses
+WHERE id = $1
+`
+
+func (q *Queries) GetExpenseByID(ctx context.Context, id uuid.UUID) (Expense, error) {
+	row := q.db.QueryRowContext(ctx, getExpenseByID, id)
+	var i Expense
+	err := row.Scan(
+		&i.ID,
+		&i.GroupID,
+		&i.PaidByUser,
+		&i.AmountCents,
+		&i.Description,
+		&i.IncurredAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const listBalancesByGroupPaginated = `-- name: ListBalancesByGroupPaginated :many
 WITH paid AS (
     SELECT paid_by_user AS user_id, SUM(amount_cents) AS paid_cents

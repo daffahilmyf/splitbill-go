@@ -9,6 +9,7 @@ import (
 	"github.com/daffahilmyf/split-bill-go/internal/domain"
 	"github.com/google/uuid"
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
 )
 
 const (
@@ -17,7 +18,8 @@ const (
 )
 
 type ExpenseService struct {
-	Repo app.ExpenseRepository
+	Repo    app.ExpenseRepository
+	Members app.MembershipRepository
 }
 
 func validateIncurredAt(now time.Time, input int64) (time.Time, error) {
@@ -32,6 +34,26 @@ func validateIncurredAt(now time.Time, input int64) (time.Time, error) {
 		return time.Time{}, domain.ErrInvalidInput
 	}
 	return incurredAt, nil
+}
+
+func (s *ExpenseService) validateGroupMembers(ctx context.Context, groupID string, userIDs ...string) error {
+	members, err := s.Members.ListByGroupAll(ctx, groupID)
+	if err != nil {
+		return err
+	}
+
+	set := make(map[string]struct{}, len(members))
+	for _, m := range members {
+		set[m.UserID] = struct{}{}
+	}
+
+	for _, id := range userIDs {
+		if _, ok := set[id]; !ok {
+			return domain.ErrForbidden
+		}
+	}
+
+	return nil
 }
 
 func buildSplits(splitMode string, amount int64, participants []string, inputSplits []app.SplitInput) ([]domain.Split, error) {
@@ -95,12 +117,13 @@ func buildSplits(splitMode string, amount int64, participants []string, inputSpl
 	}
 }
 
-func NewExpenseService(repo app.ExpenseRepository) *ExpenseService {
-	return &ExpenseService{Repo: repo}
+func NewExpenseService(repo app.ExpenseRepository, members app.MembershipRepository) *ExpenseService {
+	return &ExpenseService{Repo: repo, Members: members}
 }
 
 func (s *ExpenseService) CreateExpense(ctx context.Context, userID string, input app.CreateExpenseInput) (*domain.Expense, error) {
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "expense.create")
+	span.SetAttributes(attribute.String("group.id", input.GroupID))
 	defer span.End()
 
 	now := time.Now().UTC()
@@ -117,6 +140,16 @@ func (s *ExpenseService) CreateExpense(ctx context.Context, userID string, input
 
 	splits, err := buildSplits(splitMode, input.AmountCents, input.Participants, input.Splits)
 	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+
+	if err := s.validateGroupMembers(ctx, input.GroupID, userID); err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+
+	if err := s.validateGroupMembers(ctx, input.GroupID, append([]string{input.PaidByUser}, splitUserIDs(splits)...)...); err != nil {
 		recordSpanError(span, err)
 		return nil, err
 	}
@@ -145,6 +178,7 @@ func (s *ExpenseService) CreateExpense(ctx context.Context, userID string, input
 
 func (s *ExpenseService) CreateItemizedExpense(ctx context.Context, userID string, input app.CreateItemizedExpenseInput) (*domain.Expense, error) {
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "expense.create_itemized")
+	span.SetAttributes(attribute.String("group.id", input.GroupID))
 	defer span.End()
 
 	incurredAt, err := validateIncurredAt(time.Now().UTC(), input.IncurredAt)
@@ -156,6 +190,11 @@ func (s *ExpenseService) CreateItemizedExpense(ctx context.Context, userID strin
 	if len(input.Items) == 0 {
 		recordSpanError(span, domain.ErrInvalidInput)
 		return nil, domain.ErrInvalidInput
+	}
+
+	if err := s.validateGroupMembers(ctx, input.GroupID, userID, input.PaidByUser); err != nil {
+		recordSpanError(span, err)
+		return nil, err
 	}
 
 	splitTotals := make(map[string]int64)
@@ -200,6 +239,11 @@ func (s *ExpenseService) CreateItemizedExpense(ctx context.Context, userID strin
 		}
 
 		total += item.AmountCents
+
+		if err := s.validateGroupMembers(ctx, input.GroupID, item.Participants...); err != nil {
+			recordSpanError(span, err)
+			return nil, err
+		}
 	}
 
 	splits := make([]domain.Split, 0, len(splitTotals))
@@ -237,11 +281,21 @@ func (s *ExpenseService) CreateItemizedExpense(ctx context.Context, userID strin
 
 func (s *ExpenseService) UpdateExpense(ctx context.Context, userID string, expenseID string, input app.CreateExpenseInput) (*domain.Expense, error) {
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "expense.update")
+	span.SetAttributes(attribute.String("expense.id", expenseID), attribute.String("group.id", input.GroupID))
 	defer span.End()
 
-	if _, err := uuid.Parse(expenseID); err != nil {
-		recordSpanError(span, domain.ErrInvalidInput)
-		return nil, domain.ErrInvalidInput
+	existing, err := s.Repo.GetExpenseByID(ctx, expenseID)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+	if existing.GroupID != input.GroupID {
+		return nil, domain.ErrForbidden
+	}
+
+	if err := s.validateGroupMembers(ctx, input.GroupID, userID); err != nil {
+		recordSpanError(span, err)
+		return nil, err
 	}
 
 	now := time.Now().UTC()
@@ -262,6 +316,16 @@ func (s *ExpenseService) UpdateExpense(ctx context.Context, userID string, expen
 		return nil, err
 	}
 
+	if err := s.validateGroupMembers(ctx, input.GroupID, userID); err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+
+	if err := s.validateGroupMembers(ctx, input.GroupID, append([]string{input.PaidByUser}, splitUserIDs(splits)...)...); err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+
 	expense := &domain.Expense{
 		ID:          expenseID,
 		GroupID:     input.GroupID,
@@ -269,7 +333,7 @@ func (s *ExpenseService) UpdateExpense(ctx context.Context, userID string, expen
 		Amount:      domain.Money{Amount: input.AmountCents},
 		Description: input.Description,
 		IncurredAt:  incurredAt,
-		CreatedAt:   time.Now(),
+		CreatedAt:   existing.CreatedAt,
 		Splits:      splits,
 	}
 
@@ -287,11 +351,18 @@ func (s *ExpenseService) UpdateExpense(ctx context.Context, userID string, expen
 
 func (s *ExpenseService) DeleteExpense(ctx context.Context, userID string, expenseID string) error {
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "expense.delete")
+	span.SetAttributes(attribute.String("expense.id", expenseID))
 	defer span.End()
 
-	if _, err := uuid.Parse(expenseID); err != nil {
-		recordSpanError(span, domain.ErrInvalidInput)
-		return domain.ErrInvalidInput
+	existing, err := s.Repo.GetExpenseByID(ctx, expenseID)
+	if err != nil {
+		recordSpanError(span, err)
+		return err
+	}
+
+	if err := s.validateGroupMembers(ctx, existing.GroupID, userID); err != nil {
+		recordSpanError(span, err)
+		return err
 	}
 
 	if err := s.Repo.Delete(ctx, expenseID); err != nil {
@@ -304,6 +375,7 @@ func (s *ExpenseService) DeleteExpense(ctx context.Context, userID string, expen
 
 func (s *ExpenseService) CreatePayment(ctx context.Context, userID string, input app.CreatePaymentInput) (*domain.Payment, error) {
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "expense.create_payment")
+	span.SetAttributes(attribute.String("group.id", input.GroupID), attribute.String("payer.id", input.PayerID), attribute.String("payee.id", input.PayeeID))
 	defer span.End()
 
 	if input.AmountCents <= 0 {
@@ -317,6 +389,11 @@ func (s *ExpenseService) CreatePayment(ctx context.Context, userID string, input
 
 	paidAt, err := validateIncurredAt(time.Now().UTC(), input.PaidAt)
 	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+
+	if err := s.validateGroupMembers(ctx, input.GroupID, userID, input.PayerID, input.PayeeID); err != nil {
 		recordSpanError(span, err)
 		return nil, err
 	}
@@ -342,6 +419,10 @@ func (s *ExpenseService) CreatePayment(ctx context.Context, userID string, input
 func (s *ExpenseService) ListPayments(ctx context.Context, userID, groupID string, pagination app.Pagination) ([]domain.Payment, int, error) {
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "expense.list_payments")
 	defer span.End()
+	if err := s.validateGroupMembers(ctx, groupID, userID); err != nil {
+		recordSpanError(span, err)
+		return nil, 0, err
+	}
 
 	payments, total, err := s.Repo.ListPaymentsByGroup(ctx, groupID, pagination)
 	if err != nil {
@@ -355,6 +436,10 @@ func (s *ExpenseService) ListPayments(ctx context.Context, userID, groupID strin
 func (s *ExpenseService) ListExpenses(ctx context.Context, userID, groupID string, pagination app.Pagination) ([]domain.Expense, int, error) {
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "expense.list")
 	defer span.End()
+	if err := s.validateGroupMembers(ctx, groupID, userID); err != nil {
+		recordSpanError(span, err)
+		return nil, 0, err
+	}
 
 	expenses, total, err := s.Repo.ListByGroup(ctx, groupID, pagination)
 	if err != nil {
@@ -368,6 +453,10 @@ func (s *ExpenseService) ListExpenses(ctx context.Context, userID, groupID strin
 func (s *ExpenseService) GetBalances(ctx context.Context, userID, groupID string, pagination app.Pagination) ([]app.Balance, int, error) {
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "expense.balances")
 	defer span.End()
+	if err := s.validateGroupMembers(ctx, groupID, userID); err != nil {
+		recordSpanError(span, err)
+		return nil, 0, err
+	}
 
 	balances, total, err := s.Repo.ListBalancesByGroup(ctx, groupID, pagination)
 	if err != nil {

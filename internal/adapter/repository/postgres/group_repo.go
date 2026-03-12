@@ -207,6 +207,31 @@ func (r *MembershipRepo) Delete(ctx context.Context, groupID, userID string) err
 	return r.q.DeleteGroupMember(ctx, sqlc.DeleteGroupMemberParams{GroupID: gid, UserID: uid})
 }
 
+func (r *MembershipRepo) ListByGroupAll(ctx context.Context, groupID string) ([]domain.Membership, error) {
+	gid, err := uuid.Parse(groupID)
+	if err != nil {
+		return nil, domain.ErrInvalidInput
+	}
+
+	rows, err := r.q.ListGroupMembers(ctx, gid)
+	if err != nil {
+		return nil, err
+	}
+
+	members := make([]domain.Membership, 0, len(rows))
+	for _, row := range rows {
+		members = append(members, domain.Membership{
+			ID:        row.ID.String(),
+			GroupID:   row.GroupID.String(),
+			UserID:    row.UserID.String(),
+			Role:      row.Role,
+			CreatedAt: row.CreatedAt,
+		})
+	}
+
+	return members, nil
+}
+
 func (r *MembershipRepo) ListByGroup(ctx context.Context, groupID string, pagination app.Pagination) ([]domain.Membership, int, error) {
 	gid, err := uuid.Parse(groupID)
 	if err != nil {

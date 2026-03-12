@@ -312,6 +312,31 @@ func (r *ExpenseRepo) ListPaymentsByGroup(ctx context.Context, groupID string, p
 	return payments, int(total), nil
 }
 
+func (r *ExpenseRepo) GetExpenseByID(ctx context.Context, expenseID string) (*domain.Expense, error) {
+	id, err := uuid.Parse(expenseID)
+	if err != nil {
+		return nil, domain.ErrInvalidInput
+	}
+
+	row, err := r.q.GetExpenseByID(ctx, id)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, domain.ErrNotFound
+		}
+		return nil, err
+	}
+
+	return &domain.Expense{
+		ID:          row.ID.String(),
+		GroupID:     row.GroupID.String(),
+		PaidByUser:  row.PaidByUser.String(),
+		Amount:      domain.Money{Amount: row.AmountCents},
+		Description: row.Description,
+		IncurredAt:  row.IncurredAt,
+		CreatedAt:   row.CreatedAt,
+	}, nil
+}
+
 func (r *ExpenseRepo) ListSplitsByExpense(ctx context.Context, expenseID string) ([]domain.Split, error) {
 	eid, err := uuid.Parse(expenseID)
 	if err != nil {
