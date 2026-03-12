@@ -22,6 +22,7 @@ func NewHealthHandler(ready ReadyChecker) *HealthHandler {
 // @Tags health
 // @Produce json
 // @Success 200 {object} HealthEnvelope
+// @Success 200 {object} HealthEnvelope "{\"data\":{\"status\":\"ok\"}}"
 // @Router /healthz [get]
 func (h *HealthHandler) Health(c *gin.Context) {
 	writeData(c, http.StatusOK, HealthResponse{Status: "ok"})
@@ -32,7 +33,8 @@ func (h *HealthHandler) Health(c *gin.Context) {
 // @Tags health
 // @Produce json
 // @Success 200 {object} HealthEnvelope
-// @Failure 503 {object} HealthEnvelope
+// @Success 200 {object} HealthEnvelope "{\"data\":{\"status\":\"ready\"}}"
+// @Failure 503 {object} HealthEnvelope "{\"data\":{\"status\":\"not_ready\"}}"
 // @Router /readyz [get]
 func (h *HealthHandler) Ready(c *gin.Context) {
 	if h.ready != nil {

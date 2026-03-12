@@ -26,7 +26,7 @@ const docTemplate = `{
                 "summary": "Health check",
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "{\\\"data\\\":{\\\"status\\\":\\\"ok\\\"}}",
                         "schema": {
                             "$ref": "#/definitions/handler.HealthEnvelope"
                         }
@@ -45,13 +45,13 @@ const docTemplate = `{
                 "summary": "Readiness check",
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "{\\\"data\\\":{\\\"status\\\":\\\"ready\\\"}}",
                         "schema": {
                             "$ref": "#/definitions/handler.HealthEnvelope"
                         }
                     },
                     "503": {
-                        "description": "Service Unavailable",
+                        "description": "{\\\"data\\\":{\\\"status\\\":\\\"not_ready\\\"}}",
                         "schema": {
                             "$ref": "#/definitions/handler.HealthEnvelope"
                         }
