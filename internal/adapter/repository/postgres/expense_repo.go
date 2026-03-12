@@ -158,7 +158,7 @@ func (r *ExpenseRepo) ListBalancesByGroup(ctx context.Context, groupID string, p
 	for _, row := range rows {
 		balances = append(balances, app.Balance{
 			UserID: row.UserID.String(),
-			Amount: domain.Money{Amount: row.BalanceCents},
+			Amount: domain.Money{Amount: int64(row.BalanceCents)},
 		})
 	}
 
