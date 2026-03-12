@@ -36,6 +36,7 @@ type InviteRepository interface {
 	Create(ctx context.Context, invite *domain.Invite) error
 	GetByID(ctx context.Context, id string) (*domain.Invite, error)
 	ListByGroup(ctx context.Context, groupID string, pagination Pagination) ([]domain.Invite, int, error)
+	ListPendingByEmail(ctx context.Context, email string, pagination Pagination) ([]domain.Invite, int, error)
 	GetByTokenHash(ctx context.Context, tokenHash string) (*domain.Invite, error)
 	MarkAccepted(ctx context.Context, id string, acceptedAt time.Time) (*domain.Invite, error)
 }

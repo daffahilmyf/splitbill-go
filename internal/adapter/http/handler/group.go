@@ -372,6 +372,44 @@ func (h *GroupHandler) ListInvites(c *gin.Context) {
 	writeDataWithMeta(c, http.StatusOK, resp, metaWithPagination(c, params, total))
 }
 
+// ListPendingInvites godoc
+// @Summary List pending invites
+// @Tags groups
+// @Produce json
+// @Security BearerAuth
+// @Param limit query int false "page size"
+// @Param offset query int false "offset"
+// @Success 200 {object} InviteListEnvelope
+// @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
+// @Router /v1/invites/pending [get]
+func (h *GroupHandler) ListPendingInvites(c *gin.Context) {
+	userID, ok := middleware.UserID(c)
+	if !ok {
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
+		return
+	}
+
+	params, ok := parsePagination(c)
+	if !ok {
+		return
+	}
+
+	invites, total, err := h.uc.ListPendingInvites(c.Request.Context(), userID, app.Pagination{Limit: params.Limit, Offset: params.Offset})
+	if err != nil {
+		writeError(c, err)
+		return
+	}
+
+	resp := make([]InviteResponse, 0, len(invites))
+	for _, inv := range invites {
+		resp = append(resp, toInviteResponse(inv))
+	}
+
+	writeDataWithMeta(c, http.StatusOK, resp, metaWithPagination(c, params, total))
+}
+
 // AcceptInviteByID godoc
 // @Summary Accept invite by id
 // @Tags groups

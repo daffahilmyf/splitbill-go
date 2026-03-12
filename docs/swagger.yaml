@@ -1213,6 +1213,41 @@ paths:
       summary: Accept invite
       tags:
       - groups
+  /v1/invites/pending:
+    get:
+      parameters:
+      - description: page size
+        in: query
+        name: limit
+        type: integer
+      - description: offset
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.InviteListEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+      security:
+      - BearerAuth: []
+      summary: List pending invites
+      tags:
+      - groups
   /v1/me:
     get:
       produces:

@@ -252,6 +252,38 @@ func (r *InviteRepo) ListByGroup(ctx context.Context, groupID string, pagination
 	return invites, int(total), nil
 }
 
+func (r *InviteRepo) ListPendingByEmail(ctx context.Context, email string, pagination app.Pagination) ([]domain.Invite, int, error) {
+	total, err := r.q.CountPendingInvitesByEmail(ctx, email)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	rows, err := r.q.ListPendingInvitesByEmailPaginated(ctx, sqlc.ListPendingInvitesByEmailPaginatedParams{
+		Email:  email,
+		Limit:  int32(pagination.Limit),
+		Offset: int32(pagination.Offset),
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+
+	invites := make([]domain.Invite, 0, len(rows))
+	for _, row := range rows {
+		invites = append(invites, domain.Invite{
+			ID:         row.ID.String(),
+			GroupID:    row.GroupID.String(),
+			Email:      row.Email,
+			TokenHash:  row.TokenHash,
+			Status:     domain.InviteStatus(row.Status),
+			ExpiresAt:  row.ExpiresAt,
+			CreatedAt:  row.CreatedAt,
+			AcceptedAt: toTimePtrInvite(row.AcceptedAt),
+		})
+	}
+
+	return invites, int(total), nil
+}
+
 func toTimePtrInvite(t sql.NullTime) *time.Time {
 	if !t.Valid {
 		return nil

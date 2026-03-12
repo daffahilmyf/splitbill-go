@@ -26,6 +26,7 @@ func NewGroupService(groups app.GroupRepository, members app.MembershipRepositor
 		Groups:    groups,
 		Members:   members,
 		Invites:   invites,
+		Users:     users,
 		Notifier:  notifier,
 		InviteTTL: 7 * 24 * time.Hour,
 	}
@@ -174,6 +175,29 @@ func (s *GroupService) ListInvites(ctx context.Context, userID, groupID string, 
 
 	return invites, total, nil
 }
+
+func (s *GroupService) ListPendingInvites(ctx context.Context, userID string, pagination app.Pagination) ([]domain.Invite, int, error) {
+	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "group.list_pending_invites")
+	defer span.End()
+
+	user, err := s.Users.GetByID(ctx, userID)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, 0, err
+	}
+	if strings.TrimSpace(user.Email) == "" {
+		return nil, 0, domain.ErrInvalidInput
+	}
+
+	invites, total, err := s.Invites.ListPendingByEmail(ctx, user.Email, pagination)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, 0, err
+	}
+
+	return invites, total, nil
+}
+
 func (s *GroupService) AcceptInvite(ctx context.Context, userID string, input app.AcceptInviteInput) (*domain.Invite, error) {
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "group.accept_invite")
 	defer span.End()
@@ -230,6 +254,7 @@ func (s *GroupService) AcceptInvite(ctx context.Context, userID string, input ap
 	updated.Token = ""
 	return updated, nil
 }
+
 func (s *GroupService) AcceptInviteByID(ctx context.Context, userID string, input app.AcceptInviteByIDInput) (*domain.Invite, error) {
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "group.accept_invite_by_id")
 	defer span.End()

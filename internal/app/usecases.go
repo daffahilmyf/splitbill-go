@@ -66,6 +66,7 @@ type GroupUsecase interface {
 	ListMembers(ctx context.Context, userID, groupID string, pagination Pagination) ([]domain.Membership, int, error)
 	CreateInvite(ctx context.Context, userID string, input CreateInviteInput) (*domain.Invite, error)
 	ListInvites(ctx context.Context, userID, groupID string, pagination Pagination) ([]domain.Invite, int, error)
+	ListPendingInvites(ctx context.Context, userID string, pagination Pagination) ([]domain.Invite, int, error)
 	AcceptInvite(ctx context.Context, userID string, input AcceptInviteInput) (*domain.Invite, error)
 	AcceptInviteByID(ctx context.Context, userID string, input AcceptInviteByIDInput) (*domain.Invite, error)
 }

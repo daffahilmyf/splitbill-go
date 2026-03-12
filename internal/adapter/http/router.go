@@ -76,6 +76,7 @@ func NewRouter(srv *Server) *gin.Engine {
 	protected.GET("/groups/:id/members", groupsHandler.ListMembers)
 	protected.POST("/groups/:id/invites", middleware.Idempotency(srv.Idempotency), groupsHandler.CreateInvite)
 	protected.GET("/groups/:id/invites", groupsHandler.ListInvites)
+	protected.GET("/invites/pending", groupsHandler.ListPendingInvites)
 	protected.POST("/invites/accept", middleware.Idempotency(srv.Idempotency), groupsHandler.AcceptInvite)
 	protected.POST("/invites/:id/accept", middleware.Idempotency(srv.Idempotency), groupsHandler.AcceptInviteByID)
 

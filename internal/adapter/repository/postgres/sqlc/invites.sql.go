@@ -166,3 +166,64 @@ func (q *Queries) ListInvitesByGroupPaginated(ctx context.Context, arg ListInvit
 	}
 	return items, nil
 }
+
+const listPendingInvitesByEmailPaginated = `-- name: ListPendingInvitesByEmailPaginated :many
+SELECT id, group_id, email, token_hash, status, expires_at, created_at, accepted_at
+FROM invites
+WHERE lower(email) = lower($1)
+  AND status = 'pending'
+  AND expires_at > now()
+ORDER BY created_at DESC
+LIMIT $2 OFFSET $3
+`
+
+type ListPendingInvitesByEmailPaginatedParams struct {
+	Email  string
+	Limit  int32
+	Offset int32
+}
+
+func (q *Queries) ListPendingInvitesByEmailPaginated(ctx context.Context, arg ListPendingInvitesByEmailPaginatedParams) ([]Invite, error) {
+	rows, err := q.db.QueryContext(ctx, listPendingInvitesByEmailPaginated, arg.Email, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var items []Invite
+	for rows.Next() {
+		var i Invite
+		if err := rows.Scan(
+			&i.ID,
+			&i.GroupID,
+			&i.Email,
+			&i.TokenHash,
+			&i.Status,
+			&i.ExpiresAt,
+			&i.CreatedAt,
+			&i.AcceptedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const countPendingInvitesByEmail = `-- name: CountPendingInvitesByEmail :one
+SELECT COUNT(1)
+FROM invites
+WHERE lower(email) = lower($1)
+  AND status = 'pending'
+  AND expires_at > now()
+`
+
+func (q *Queries) CountPendingInvitesByEmail(ctx context.Context, email string) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countPendingInvitesByEmail, email)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}

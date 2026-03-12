@@ -28,3 +28,19 @@ FROM invites
 WHERE group_id = $1
 ORDER BY created_at DESC
 LIMIT $2 OFFSET $3;
+
+-- name: ListPendingInvitesByEmailPaginated :many
+SELECT id, group_id, email, token_hash, status, expires_at, created_at, accepted_at
+FROM invites
+WHERE lower(email) = lower($1)
+  AND status = 'pending'
+  AND expires_at > now()
+ORDER BY created_at DESC
+LIMIT $2 OFFSET $3;
+
+-- name: CountPendingInvitesByEmail :one
+SELECT COUNT(1)
+FROM invites
+WHERE lower(email) = lower($1)
+  AND status = 'pending'
+  AND expires_at > now();
