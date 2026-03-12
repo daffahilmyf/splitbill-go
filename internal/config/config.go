@@ -36,8 +36,8 @@ type JWTConfig struct {
 	Audience       string
 	AccessTTLMin   int
 	RefreshTTLDays int
-	PrivateKeyPath string
-	PublicKeyPath  string
+	PrivateKeyPath string `mapstructure:"private_key_path"`
+	PublicKeyPath  string `mapstructure:"public_key_path"`
 }
 
 type NATSConfig struct {
@@ -66,7 +66,7 @@ type SMTPConfig struct {
 }
 
 type OCRConfig struct {
-	TesseractPath string
+	TesseractPath string `mapstructure:"tesseract_path"`
 	Language      string
 }
 
@@ -75,10 +75,10 @@ type WebhookConfig struct {
 }
 
 type TelemetryConfig struct {
-	ServiceName     string
+	ServiceName     string `mapstructure:"service_name"`
 	OTLPEndpoint    string
-	OTLPInsecure    bool
-	MetricsEndpoint string
+	OTLPInsecure    bool   `mapstructure:"otlp_insecure"`
+	MetricsEndpoint string `mapstructure:"metrics_endpoint"`
 }
 
 func Load(path string) (*Config, error) {
