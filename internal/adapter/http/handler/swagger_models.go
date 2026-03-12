@@ -8,6 +8,17 @@ type ErrorEnvelopeModel struct {
 
 // Common models
 
+type MetaModel struct {
+	RequestID  string           `json:"request_id,omitempty" example:"req_123"`
+	Pagination *PaginationModel `json:"pagination,omitempty"`
+}
+
+type PaginationModel struct {
+	Limit  int `json:"limit" example:"20"`
+	Offset int `json:"offset" example:"0"`
+	Total  int `json:"total" example:"100"`
+}
+
 type MoneyResponse struct {
 	AmountCents int64  `json:"amount_cents" example:"12345"`
 	Currency    string `json:"currency" example:"USD"`
@@ -24,6 +35,7 @@ type AuthResponse struct {
 
 type AuthResponseEnvelope struct {
 	Data AuthResponse `json:"data"`
+	Meta *MetaModel   `json:"meta,omitempty"`
 }
 
 type MeResponse struct {
@@ -34,6 +46,7 @@ type MeResponse struct {
 
 type MeResponseEnvelope struct {
 	Data MeResponse `json:"data"`
+	Meta *MetaModel `json:"meta,omitempty"`
 }
 
 // Groups
@@ -47,10 +60,12 @@ type GroupResponse struct {
 
 type GroupResponseEnvelope struct {
 	Data GroupResponse `json:"data"`
+	Meta *MetaModel    `json:"meta,omitempty"`
 }
 
 type GroupListEnvelope struct {
 	Data []GroupResponse `json:"data"`
+	Meta *MetaModel      `json:"meta,omitempty"`
 }
 
 type MembershipResponse struct {
@@ -63,6 +78,7 @@ type MembershipResponse struct {
 
 type MembershipListEnvelope struct {
 	Data []MembershipResponse `json:"data"`
+	Meta *MetaModel           `json:"meta,omitempty"`
 }
 
 type InviteResponse struct {
@@ -78,6 +94,7 @@ type InviteResponse struct {
 
 type InviteResponseEnvelope struct {
 	Data InviteResponse `json:"data"`
+	Meta *MetaModel     `json:"meta,omitempty"`
 }
 
 // Expenses
@@ -102,10 +119,12 @@ type ExpenseResponse struct {
 
 type ExpenseResponseEnvelope struct {
 	Data ExpenseResponse `json:"data"`
+	Meta *MetaModel      `json:"meta,omitempty"`
 }
 
 type ExpenseListEnvelope struct {
 	Data []ExpenseResponse `json:"data"`
+	Meta *MetaModel        `json:"meta,omitempty"`
 }
 
 type BalanceResponse struct {
@@ -115,6 +134,7 @@ type BalanceResponse struct {
 
 type BalanceListEnvelope struct {
 	Data []BalanceResponse `json:"data"`
+	Meta *MetaModel        `json:"meta,omitempty"`
 }
 
 // Scans
@@ -158,6 +178,7 @@ type ScanCreateResponse struct {
 
 type ScanCreateEnvelope struct {
 	Data ScanCreateResponse `json:"data"`
+	Meta *MetaModel         `json:"meta,omitempty"`
 }
 
 type ScanGetResponse struct {
@@ -168,4 +189,16 @@ type ScanGetResponse struct {
 
 type ScanGetEnvelope struct {
 	Data ScanGetResponse `json:"data"`
+	Meta *MetaModel      `json:"meta,omitempty"`
+}
+
+// Health
+
+type HealthResponse struct {
+	Status string `json:"status" example:"ok"`
+}
+
+type HealthEnvelope struct {
+	Data HealthResponse `json:"data"`
+	Meta *MetaModel     `json:"meta,omitempty"`
 }

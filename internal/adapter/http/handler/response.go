@@ -10,7 +10,19 @@ import (
 )
 
 type Envelope struct {
-	Data any `json:"data"`
+	Data any   `json:"data"`
+	Meta *Meta `json:"meta,omitempty"`
+}
+
+type Meta struct {
+	RequestID  string      `json:"request_id,omitempty"`
+	Pagination *Pagination `json:"pagination,omitempty"`
+}
+
+type Pagination struct {
+	Limit  int `json:"limit"`
+	Offset int `json:"offset"`
+	Total  int `json:"total"`
 }
 
 type APIError struct {
@@ -30,7 +42,13 @@ type ValidationErrorDetail struct {
 }
 
 func writeData(c *gin.Context, status int, data any) {
-	c.JSON(status, Envelope{Data: data})
+	var meta *Meta
+	if v, ok := c.Get("request_id"); ok {
+		if rid, ok := v.(string); ok && rid != "" {
+			meta = &Meta{RequestID: rid}
+		}
+	}
+	c.JSON(status, Envelope{Data: data, Meta: meta})
 }
 
 func writeErrorResponse(c *gin.Context, status int, code, message string, details any) {
