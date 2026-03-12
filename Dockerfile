@@ -1,4 +1,4 @@
-﻿# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1.7
 ARG GO_VERSION=1.25.6
 
 FROM golang:${GO_VERSION}-bookworm AS build
@@ -23,6 +23,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
 FROM gcr.io/distroless/static:nonroot AS runtime
 WORKDIR /app
 COPY --from=build /out/splitbill /app/splitbill
+COPY --from=build /src/db /app/db
 USER nonroot:nonroot
 
 EXPOSE 8080 9090
