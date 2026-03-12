@@ -39,8 +39,8 @@ type PaginationParams struct {
 }
 
 type APIError struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
+	Code    string `json:"code" example:"invalid_input"`
+	Message string `json:"message" example:"invalid input"`
 	Details any    `json:"details,omitempty"`
 }
 
@@ -50,9 +50,9 @@ type ErrorEnvelope struct {
 }
 
 type ValidationErrorDetail struct {
-	Field string `json:"field"`
-	Rule  string `json:"rule"`
-	Param string `json:"param,omitempty"`
+	Field string `json:"field" example:"limit"`
+	Rule  string `json:"rule" example:"max"`
+	Param string `json:"param,omitempty" example:"200"`
 }
 
 func writeData(c *gin.Context, status int, data any) {
