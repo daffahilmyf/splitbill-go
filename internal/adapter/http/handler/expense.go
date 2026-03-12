@@ -89,7 +89,10 @@ func (h *ExpenseHandler) CreateExpense(c *gin.Context) {
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "group id"
+// @Param limit query int false "page size"
+// @Param offset query int false "offset"
 // @Success 200 {object} ExpenseListEnvelope
+// @Failure 400 {object} ErrorEnvelopeModel
 // @Failure 401 {object} ErrorEnvelopeModel
 // @Failure 404 {object} ErrorEnvelopeModel
 // @Failure 500 {object} ErrorEnvelopeModel
@@ -98,6 +101,11 @@ func (h *ExpenseHandler) ListExpenses(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
 		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
+		return
+	}
+
+	params, ok := parsePagination(c)
+	if !ok {
 		return
 	}
 
@@ -112,7 +120,9 @@ func (h *ExpenseHandler) ListExpenses(c *gin.Context) {
 		resp = append(resp, toExpenseResponse(e))
 	}
 
-	writeData(c, http.StatusOK, resp)
+	total := len(resp)
+	paged := paginateSlice(resp, params)
+	writeDataWithMeta(c, http.StatusOK, paged, metaWithPagination(c, params, total))
 }
 
 // GetBalances godoc
@@ -121,7 +131,10 @@ func (h *ExpenseHandler) ListExpenses(c *gin.Context) {
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "group id"
+// @Param limit query int false "page size"
+// @Param offset query int false "offset"
 // @Success 200 {object} BalanceListEnvelope
+// @Failure 400 {object} ErrorEnvelopeModel
 // @Failure 401 {object} ErrorEnvelopeModel
 // @Failure 404 {object} ErrorEnvelopeModel
 // @Failure 500 {object} ErrorEnvelopeModel
@@ -130,6 +143,11 @@ func (h *ExpenseHandler) GetBalances(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
 		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
+		return
+	}
+
+	params, ok := parsePagination(c)
+	if !ok {
 		return
 	}
 
@@ -144,5 +162,7 @@ func (h *ExpenseHandler) GetBalances(c *gin.Context) {
 		resp = append(resp, toBalanceResponse(b))
 	}
 
-	writeData(c, http.StatusOK, resp)
+	total := len(resp)
+	paged := paginateSlice(resp, params)
+	writeDataWithMeta(c, http.StatusOK, paged, metaWithPagination(c, params, total))
 }

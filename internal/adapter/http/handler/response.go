@@ -2,11 +2,17 @@ package handler
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/daffahilmyf/split-bill-go/internal/domain"
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
+)
+
+const (
+	defaultLimit = 50
+	maxLimit     = 200
 )
 
 type Envelope struct {
@@ -25,6 +31,11 @@ type Pagination struct {
 	Total  int `json:"total"`
 }
 
+type PaginationParams struct {
+	Limit  int
+	Offset int
+}
+
 type APIError struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
@@ -33,6 +44,7 @@ type APIError struct {
 
 type ErrorEnvelope struct {
 	Error APIError `json:"error"`
+	Meta  *Meta    `json:"meta,omitempty"`
 }
 
 type ValidationErrorDetail struct {
@@ -42,17 +54,77 @@ type ValidationErrorDetail struct {
 }
 
 func writeData(c *gin.Context, status int, data any) {
-	var meta *Meta
-	if v, ok := c.Get("request_id"); ok {
-		if rid, ok := v.(string); ok && rid != "" {
-			meta = &Meta{RequestID: rid}
-		}
-	}
+	meta := metaWithRequestID(c, nil)
+	c.JSON(status, Envelope{Data: data, Meta: meta})
+}
+
+func writeDataWithMeta(c *gin.Context, status int, data any, meta *Meta) {
+	meta = metaWithRequestID(c, meta)
 	c.JSON(status, Envelope{Data: data, Meta: meta})
 }
 
 func writeErrorResponse(c *gin.Context, status int, code, message string, details any) {
-	c.JSON(status, ErrorEnvelope{Error: APIError{Code: code, Message: message, Details: details}})
+	meta := metaWithRequestID(c, nil)
+	c.JSON(status, ErrorEnvelope{Error: APIError{Code: code, Message: message, Details: details}, Meta: meta})
+}
+
+func parsePagination(c *gin.Context) (PaginationParams, bool) {
+	limit := defaultLimit
+	offset := 0
+
+	if v := c.Query("limit"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			writeErrorResponse(c, http.StatusBadRequest, "invalid_input", "invalid payload", []ValidationErrorDetail{{Field: "limit", Rule: "int"}})
+			return PaginationParams{}, false
+		}
+		if n < 1 {
+			writeErrorResponse(c, http.StatusBadRequest, "invalid_input", "invalid payload", []ValidationErrorDetail{{Field: "limit", Rule: "min", Param: "1"}})
+			return PaginationParams{}, false
+		}
+		if n > maxLimit {
+			writeErrorResponse(c, http.StatusBadRequest, "invalid_input", "invalid payload", []ValidationErrorDetail{{Field: "limit", Rule: "max", Param: strconv.Itoa(maxLimit)}})
+			return PaginationParams{}, false
+		}
+		limit = n
+	}
+
+	if v := c.Query("offset"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			writeErrorResponse(c, http.StatusBadRequest, "invalid_input", "invalid payload", []ValidationErrorDetail{{Field: "offset", Rule: "int"}})
+			return PaginationParams{}, false
+		}
+		if n < 0 {
+			writeErrorResponse(c, http.StatusBadRequest, "invalid_input", "invalid payload", []ValidationErrorDetail{{Field: "offset", Rule: "min", Param: "0"}})
+			return PaginationParams{}, false
+		}
+		offset = n
+	}
+
+	return PaginationParams{Limit: limit, Offset: offset}, true
+}
+
+func metaWithPagination(c *gin.Context, params PaginationParams, total int) *Meta {
+	meta := &Meta{
+		Pagination: &Pagination{Limit: params.Limit, Offset: params.Offset, Total: total},
+	}
+	return metaWithRequestID(c, meta)
+}
+
+func metaWithRequestID(c *gin.Context, meta *Meta) *Meta {
+	if c == nil {
+		return meta
+	}
+	if v, ok := c.Get("request_id"); ok {
+		if rid, ok := v.(string); ok && rid != "" {
+			if meta == nil {
+				meta = &Meta{}
+			}
+			meta.RequestID = rid
+		}
+	}
+	return meta
 }
 
 func writeValidationError(c *gin.Context, err error) {

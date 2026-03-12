@@ -73,7 +73,10 @@ func (h *GroupHandler) CreateGroup(c *gin.Context) {
 // @Tags groups
 // @Produce json
 // @Security BearerAuth
+// @Param limit query int false "page size"
+// @Param offset query int false "offset"
 // @Success 200 {object} GroupListEnvelope
+// @Failure 400 {object} ErrorEnvelopeModel
 // @Failure 401 {object} ErrorEnvelopeModel
 // @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/groups [get]
@@ -81,6 +84,11 @@ func (h *GroupHandler) ListGroups(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
 		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
+		return
+	}
+
+	params, ok := parsePagination(c)
+	if !ok {
 		return
 	}
 
@@ -95,7 +103,9 @@ func (h *GroupHandler) ListGroups(c *gin.Context) {
 		resp = append(resp, toGroupResponse(g))
 	}
 
-	writeData(c, http.StatusOK, resp)
+	total := len(resp)
+	paged := paginateSlice(resp, params)
+	writeDataWithMeta(c, http.StatusOK, paged, metaWithPagination(c, params, total))
 }
 
 // GetGroup godoc
@@ -170,7 +180,10 @@ func (h *GroupHandler) AddMember(c *gin.Context) {
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "group id"
+// @Param limit query int false "page size"
+// @Param offset query int false "offset"
 // @Success 200 {object} MembershipListEnvelope
+// @Failure 400 {object} ErrorEnvelopeModel
 // @Failure 401 {object} ErrorEnvelopeModel
 // @Failure 404 {object} ErrorEnvelopeModel
 // @Failure 500 {object} ErrorEnvelopeModel
@@ -179,6 +192,11 @@ func (h *GroupHandler) ListMembers(c *gin.Context) {
 	userID, ok := middleware.UserID(c)
 	if !ok {
 		writeErrorResponse(c, http.StatusUnauthorized, "unauthorized", "unauthorized", nil)
+		return
+	}
+
+	params, ok := parsePagination(c)
+	if !ok {
 		return
 	}
 
@@ -193,7 +211,9 @@ func (h *GroupHandler) ListMembers(c *gin.Context) {
 		resp = append(resp, toMembershipResponse(m))
 	}
 
-	writeData(c, http.StatusOK, resp)
+	total := len(resp)
+	paged := paginateSlice(resp, params)
+	writeDataWithMeta(c, http.StatusOK, paged, metaWithPagination(c, params, total))
 }
 
 // CreateInvite godoc
