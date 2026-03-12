@@ -116,6 +116,29 @@ func (s *GroupService) GetGroup(ctx context.Context, userID, groupID string) (*d
 	return group, nil
 }
 
+func (s *GroupService) UpdateGroup(ctx context.Context, userID, groupID string, input app.UpdateGroupInput) (*domain.Group, error) {
+	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "group.update")
+	defer span.End()
+
+	if strings.TrimSpace(input.Name) == "" {
+		return nil, domain.ErrInvalidInput
+	}
+
+	group, err := s.requireOwner(ctx, groupID, userID)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+
+	if err := s.Groups.UpdateName(ctx, groupID, input.Name); err != nil {
+		recordSpanError(span, err)
+		return nil, err
+	}
+
+	group.Name = input.Name
+	return group, nil
+}
+
 func (s *GroupService) LeaveGroup(ctx context.Context, userID, groupID string) error {
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "group.leave")
 	defer span.End()
