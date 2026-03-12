@@ -44,7 +44,9 @@ type RefreshRequest struct {
 // @Param request body RegisterRequest true "register payload"
 // @Success 201 {object} AuthResponseEnvelope
 // @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 400 {object} ErrorEnvelopeInvalidJSON
 // @Failure 409 {object} ErrorEnvelopeModel
+// @Failure 429 {object} ErrorEnvelopeRateLimited
 // @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/auth/register [post]
 func (h *AuthHandler) Register(c *gin.Context) {
@@ -85,7 +87,9 @@ func (h *AuthHandler) Register(c *gin.Context) {
 // @Param request body LoginRequest true "login payload"
 // @Success 200 {object} AuthResponseEnvelope
 // @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 400 {object} ErrorEnvelopeInvalidJSON
 // @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 429 {object} ErrorEnvelopeRateLimited
 // @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/auth/login [post]
 func (h *AuthHandler) Login(c *gin.Context) {
@@ -122,7 +126,9 @@ func (h *AuthHandler) Login(c *gin.Context) {
 // @Param request body RefreshRequest true "refresh payload"
 // @Success 200 {object} AuthResponseEnvelope
 // @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 400 {object} ErrorEnvelopeInvalidJSON
 // @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 429 {object} ErrorEnvelopeRateLimited
 // @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/auth/refresh [post]
 func (h *AuthHandler) Refresh(c *gin.Context) {

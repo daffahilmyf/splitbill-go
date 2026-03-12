@@ -36,7 +36,9 @@ type CreateScanRequest struct {
 // @Param request body CreateScanRequest true "create scan payload"
 // @Success 201 {object} ScanCreateEnvelope
 // @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 400 {object} ErrorEnvelopeInvalidJSON
 // @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 429 {object} ErrorEnvelopeRateLimited
 // @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/scans [post]
 func (h *ScanHandler) CreateScan(c *gin.Context) {

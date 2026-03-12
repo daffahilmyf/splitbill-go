@@ -93,13 +93,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeInvalidJSON"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
                             "$ref": "#/definitions/handler.ErrorEnvelopeModel"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorEnvelopeRateLimited"
                         }
                     },
                     "500": {
@@ -145,13 +151,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeInvalidJSON"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
                             "$ref": "#/definitions/handler.ErrorEnvelopeModel"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorEnvelopeRateLimited"
                         }
                     },
                     "500": {
@@ -203,13 +215,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeInvalidJSON"
                         }
                     },
                     "409": {
                         "description": "Conflict",
                         "schema": {
                             "$ref": "#/definitions/handler.ErrorEnvelopeModel"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorEnvelopeRateLimited"
                         }
                     },
                     "500": {
@@ -319,7 +337,7 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeInvalidJSON"
                         }
                     },
                     "401": {
@@ -575,7 +593,7 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeInvalidJSON"
                         }
                     },
                     "401": {
@@ -650,7 +668,7 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeInvalidJSON"
                         }
                     },
                     "401": {
@@ -786,7 +804,7 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeInvalidJSON"
                         }
                     },
                     "401": {
@@ -890,13 +908,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/handler.ErrorEnvelopeModel"
+                            "$ref": "#/definitions/handler.ErrorEnvelopeInvalidJSON"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
                             "$ref": "#/definitions/handler.ErrorEnvelopeModel"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorEnvelopeRateLimited"
                         }
                     },
                     "500": {
@@ -1095,6 +1119,32 @@ const docTemplate = `{
                 }
             }
         },
+        "handler.APIErrorInvalidJSON": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "example": "invalid_json"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "invalid JSON payload"
+                }
+            }
+        },
+        "handler.APIErrorRateLimited": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "example": "rate_limited"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "too many requests"
+                }
+            }
+        },
         "handler.AddMemberRequest": {
             "type": "object",
             "required": [
@@ -1269,11 +1319,33 @@ const docTemplate = `{
                 }
             }
         },
+        "handler.ErrorEnvelopeInvalidJSON": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "$ref": "#/definitions/handler.APIErrorInvalidJSON"
+                },
+                "meta": {
+                    "$ref": "#/definitions/handler.MetaModel"
+                }
+            }
+        },
         "handler.ErrorEnvelopeModel": {
             "type": "object",
             "properties": {
                 "error": {
                     "$ref": "#/definitions/handler.APIError"
+                },
+                "meta": {
+                    "$ref": "#/definitions/handler.MetaModel"
+                }
+            }
+        },
+        "handler.ErrorEnvelopeRateLimited": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "$ref": "#/definitions/handler.APIErrorRateLimited"
                 },
                 "meta": {
                     "$ref": "#/definitions/handler.MetaModel"

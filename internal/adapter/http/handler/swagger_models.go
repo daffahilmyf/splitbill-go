@@ -7,6 +7,26 @@ type ErrorEnvelopeModel struct {
 	Meta  *MetaModel `json:"meta,omitempty"`
 }
 
+type ErrorEnvelopeInvalidJSON struct {
+	Error APIErrorInvalidJSON `json:"error"`
+	Meta  *MetaModel          `json:"meta,omitempty"`
+}
+
+type APIErrorInvalidJSON struct {
+	Code    string `json:"code" example:"invalid_json"`
+	Message string `json:"message" example:"invalid JSON payload"`
+}
+
+type ErrorEnvelopeRateLimited struct {
+	Error APIErrorRateLimited `json:"error"`
+	Meta  *MetaModel          `json:"meta,omitempty"`
+}
+
+type APIErrorRateLimited struct {
+	Code    string `json:"code" example:"rate_limited"`
+	Message string `json:"message" example:"too many requests"`
+}
+
 // Common models
 
 type MetaModel struct {

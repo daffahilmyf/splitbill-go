@@ -10,6 +10,24 @@ definitions:
         example: invalid input
         type: string
     type: object
+  handler.APIErrorInvalidJSON:
+    properties:
+      code:
+        example: invalid_json
+        type: string
+      message:
+        example: invalid JSON payload
+        type: string
+    type: object
+  handler.APIErrorRateLimited:
+    properties:
+      code:
+        example: rate_limited
+        type: string
+      message:
+        example: too many requests
+        type: string
+    type: object
   handler.AddMemberRequest:
     properties:
       user_id:
@@ -133,10 +151,24 @@ definitions:
     - amount_cents
     - user_id
     type: object
+  handler.ErrorEnvelopeInvalidJSON:
+    properties:
+      error:
+        $ref: '#/definitions/handler.APIErrorInvalidJSON'
+      meta:
+        $ref: '#/definitions/handler.MetaModel'
+    type: object
   handler.ErrorEnvelopeModel:
     properties:
       error:
         $ref: '#/definitions/handler.APIError'
+      meta:
+        $ref: '#/definitions/handler.MetaModel'
+    type: object
+  handler.ErrorEnvelopeRateLimited:
+    properties:
+      error:
+        $ref: '#/definitions/handler.APIErrorRateLimited'
       meta:
         $ref: '#/definitions/handler.MetaModel'
     type: object
@@ -566,11 +598,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+            $ref: '#/definitions/handler.ErrorEnvelopeInvalidJSON'
         "401":
           description: Unauthorized
           schema:
             $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeRateLimited'
         "500":
           description: Internal Server Error
           schema:
@@ -600,11 +636,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+            $ref: '#/definitions/handler.ErrorEnvelopeInvalidJSON'
         "401":
           description: Unauthorized
           schema:
             $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeRateLimited'
         "500":
           description: Internal Server Error
           schema:
@@ -638,11 +678,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+            $ref: '#/definitions/handler.ErrorEnvelopeInvalidJSON'
         "409":
           description: Conflict
           schema:
             $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeRateLimited'
         "500":
           description: Internal Server Error
           schema:
@@ -709,7 +753,7 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+            $ref: '#/definitions/handler.ErrorEnvelopeInvalidJSON'
         "401":
           description: Unauthorized
           schema:
@@ -872,7 +916,7 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+            $ref: '#/definitions/handler.ErrorEnvelopeInvalidJSON'
         "401":
           description: Unauthorized
           schema:
@@ -920,7 +964,7 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+            $ref: '#/definitions/handler.ErrorEnvelopeInvalidJSON'
         "401":
           description: Unauthorized
           schema:
@@ -1007,7 +1051,7 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+            $ref: '#/definitions/handler.ErrorEnvelopeInvalidJSON'
         "401":
           description: Unauthorized
           schema:
@@ -1072,11 +1116,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/handler.ErrorEnvelopeModel'
+            $ref: '#/definitions/handler.ErrorEnvelopeInvalidJSON'
         "401":
           description: Unauthorized
           schema:
             $ref: '#/definitions/handler.ErrorEnvelopeModel'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/handler.ErrorEnvelopeRateLimited'
         "500":
           description: Internal Server Error
           schema:

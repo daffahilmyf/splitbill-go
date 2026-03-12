@@ -43,6 +43,7 @@ type CreateSplitRequest struct {
 // @Param request body CreateExpenseRequest true "create expense payload"
 // @Success 201 {object} ExpenseResponseEnvelope
 // @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 400 {object} ErrorEnvelopeInvalidJSON
 // @Failure 401 {object} ErrorEnvelopeModel
 // @Failure 404 {object} ErrorEnvelopeModel
 // @Failure 500 {object} ErrorEnvelopeModel

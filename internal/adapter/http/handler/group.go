@@ -41,6 +41,7 @@ type CreateInviteRequest struct {
 // @Param request body CreateGroupRequest true "create group payload"
 // @Success 201 {object} GroupResponseEnvelope
 // @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 400 {object} ErrorEnvelopeInvalidJSON
 // @Failure 401 {object} ErrorEnvelopeModel
 // @Failure 500 {object} ErrorEnvelopeModel
 // @Router /v1/groups [post]
@@ -150,6 +151,7 @@ func (h *GroupHandler) GetGroup(c *gin.Context) {
 // @Param request body AddMemberRequest true "add member payload"
 // @Success 204
 // @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 400 {object} ErrorEnvelopeInvalidJSON
 // @Failure 401 {object} ErrorEnvelopeModel
 // @Failure 404 {object} ErrorEnvelopeModel
 // @Failure 500 {object} ErrorEnvelopeModel
@@ -240,6 +242,7 @@ func (h *GroupHandler) ListMembers(c *gin.Context) {
 // @Param request body CreateInviteRequest true "invite payload"
 // @Success 201 {object} InviteResponseEnvelope
 // @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 400 {object} ErrorEnvelopeInvalidJSON
 // @Failure 401 {object} ErrorEnvelopeModel
 // @Failure 404 {object} ErrorEnvelopeModel
 // @Failure 500 {object} ErrorEnvelopeModel
