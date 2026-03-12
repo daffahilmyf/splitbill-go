@@ -1,4 +1,4 @@
-﻿package postgres
+package postgres
 
 import (
     "context"
@@ -139,7 +139,17 @@ func (r *ScanRepo) SaveResult(ctx context.Context, result *domain.ScanResult, it
         return err
     }
 
-    if err := r.q.SaveScanResult(ctx, sqlc.SaveScanResultParams{
+    tx, err := r.db.BeginTx(ctx, nil)
+    if err != nil {
+        return err
+    }
+    defer func() {
+        _ = tx.Rollback()
+    }()
+
+    qtx := r.q.WithTx(tx)
+
+    if err := qtx.SaveScanResult(ctx, sqlc.SaveScanResultParams{
         ScanID:        scanID,
         Merchant:      nullString(result.Merchant),
         PurchaseDate:  nullTime(result.Date),
@@ -152,12 +162,12 @@ func (r *ScanRepo) SaveResult(ctx context.Context, result *domain.ScanResult, it
         return err
     }
 
-    if err := r.q.DeleteScanItems(ctx, scanID); err != nil {
+    if err := qtx.DeleteScanItems(ctx, scanID); err != nil {
         return err
     }
 
     for _, item := range items {
-        if err := r.q.InsertScanItem(ctx, sqlc.InsertScanItemParams{
+        if err := qtx.InsertScanItem(ctx, sqlc.InsertScanItemParams{
             ID:          uuid.New(),
             ScanID:      scanID,
             Name:        item.Name,
@@ -170,7 +180,7 @@ func (r *ScanRepo) SaveResult(ctx context.Context, result *domain.ScanResult, it
         }
     }
 
-    return nil
+    return tx.Commit()
 }
 
 func (r *ScanRepo) GetResult(ctx context.Context, scanID string) (*domain.ScanResult, []domain.ScanItem, error) {
@@ -253,3 +263,4 @@ func toTimePtr(t sql.NullTime) *time.Time {
     }
     return &t.Time
 }
+
