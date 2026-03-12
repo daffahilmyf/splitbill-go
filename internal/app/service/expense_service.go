@@ -23,6 +23,11 @@ func (s *ExpenseService) CreateExpense(ctx context.Context, userID string, input
 	ctx, span := otel.Tracer("splitbill/service").Start(ctx, "expense.create")
 	defer span.End()
 
+	incurredAt := time.Now().UTC()
+	if input.IncurredAt > 0 {
+		incurredAt = time.Unix(input.IncurredAt, 0).UTC()
+	}
+
 	splitMode := strings.ToLower(strings.TrimSpace(input.SplitMode))
 	if splitMode == "" {
 		splitMode = "custom"
@@ -98,7 +103,7 @@ func (s *ExpenseService) CreateExpense(ctx context.Context, userID string, input
 		PaidByUser:  input.PaidByUser,
 		Amount:      domain.Money{Amount: input.AmountCents},
 		Description: input.Description,
-		IncurredAt:  time.Unix(input.IncurredAt, 0).UTC(),
+		IncurredAt:  incurredAt,
 		CreatedAt:   time.Now(),
 		Splits:      splits,
 	}
@@ -184,7 +189,7 @@ func (s *ExpenseService) CreateItemizedExpense(ctx context.Context, userID strin
 		PaidByUser:  input.PaidByUser,
 		Amount:      domain.Money{Amount: total},
 		Description: input.Description,
-		IncurredAt:  time.Unix(input.IncurredAt, 0).UTC(),
+		IncurredAt:  incurredAt,
 		CreatedAt:   time.Now(),
 		Splits:      splits,
 	}

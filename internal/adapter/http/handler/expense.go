@@ -25,7 +25,7 @@ type CreateExpenseRequest struct {
 	PaidByUser   string               `json:"paid_by_user" validate:"required,uuid4" example:"usr_123"`
 	AmountCents  int64                `json:"amount_cents" validate:"required,gt=0" example:"120000"`
 	Description  string               `json:"description" validate:"required,min=1,max=255" example:"Dinner"`
-	IncurredAt   int64                `json:"incurred_at" validate:"required,gt=0" example:"1700000000"`
+	IncurredAt   int64                `json:"incurred_at" validate:"omitempty,gt=0" example:"1700000000"`
 	SplitMode    string               `json:"split_mode" validate:"omitempty,oneof=equal custom" example:"custom"`
 	Participants []string             `json:"participants" validate:"omitempty,min=1,dive,uuid4"`
 	Splits       []CreateSplitRequest `json:"splits" validate:"omitempty,min=1,dive"`
@@ -39,7 +39,7 @@ type CreateSplitRequest struct {
 type CreateItemizedExpenseRequest struct {
 	PaidByUser  string                     `json:"paid_by_user" validate:"required,uuid4" example:"usr_123"`
 	Description string                     `json:"description" validate:"required,min=1,max=255" example:"Dinner"`
-	IncurredAt  int64                      `json:"incurred_at" validate:"required,gt=0" example:"1700000000"`
+	IncurredAt  int64                      `json:"incurred_at" validate:"omitempty,gt=0" example:"1700000000"`
 	Items       []CreateExpenseItemRequest `json:"items" validate:"required,min=1,dive"`
 }
 

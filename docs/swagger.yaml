@@ -142,7 +142,6 @@ definitions:
     required:
     - amount_cents
     - description
-    - incurred_at
     - paid_by_user
     type: object
   handler.CreateGroupRequest:
@@ -184,7 +183,6 @@ definitions:
         type: string
     required:
     - description
-    - incurred_at
     - items
     - paid_by_user
     type: object

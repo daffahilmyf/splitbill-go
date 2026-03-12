@@ -1586,7 +1586,6 @@
             "required": [
                 "amount_cents",
                 "description",
-                "incurred_at",
                 "paid_by_user"
             ],
             "properties": {
@@ -1663,7 +1662,6 @@
             "type": "object",
             "required": [
                 "description",
-                "incurred_at",
                 "items",
                 "paid_by_user"
             ],

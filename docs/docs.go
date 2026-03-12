@@ -1593,7 +1593,6 @@ const docTemplate = `{
             "required": [
                 "amount_cents",
                 "description",
-                "incurred_at",
                 "paid_by_user"
             ],
             "properties": {
@@ -1670,7 +1669,6 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "description",
-                "incurred_at",
                 "items",
                 "paid_by_user"
             ],
