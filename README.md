@@ -14,6 +14,7 @@
    - `docker compose up -d --build`
 3. API will be on `http://localhost:8080` and gRPC on `:19090`.
 4. Swagger UI is on `http://localhost:8080/docs/index.html`.
+5. Jaeger UI is on `http://localhost:16686`.
 
 ## Environment Variables (prefix: `SPLITBILL_`)
 - `ENV` (default: `development`)
@@ -53,6 +54,10 @@
 ## Swagger
 - Generate/update: `swag init -g cmd/splitbill/main.go -o docs`
 - UI: `http://localhost:8080/docs/index.html`
+
+## Tracing (Jaeger)
+- UI: `http://localhost:16686`
+- OTLP gRPC endpoint: `jaeger:4317`
 
 ## DLQ Redrive
 - `go run ./cmd/splitbill dlq redrive --limit 100`
