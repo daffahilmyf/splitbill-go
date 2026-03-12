@@ -118,7 +118,50 @@ func (h *ExpenseHandler) CreateExpense(c *gin.Context) {
 
 }
 
-// GetBalances godoc
+// ListExpenses godoc
+// @Summary List expenses
+// @Tags expenses
+// @Produce json
+// @Security BearerAuth
+// @Param id path string true "group id"
+// @Param limit query int false "page size"
+// @Param offset query int false "offset"
+// @Success 200 {object} ExpenseListEnvelope
+// @Failure 400 {object} ErrorEnvelopeModel
+// @Failure 401 {object} ErrorEnvelopeModel
+// @Failure 404 {object} ErrorEnvelopeModel
+// @Failure 500 {object} ErrorEnvelopeModel
+// @Router /v1/groups/{id}/expenses [get]
+func (h *ExpenseHandler) ListExpenses(c *gin.Context) {
+	userID, ok := middleware.UserID(c)
+	if !ok {
+		writeErrorResponse(c, http.StatusUnauthorized, errcode.CodeUnauthorized, errcode.MsgUnauthorized, nil)
+		return
+	}
+
+	groupID := c.Param("id")
+	if !validateUUIDParam(c, "group_id", groupID) {
+		return
+	}
+
+	params, ok := parsePagination(c)
+	if !ok {
+		return
+	}
+
+	expenses, total, err := h.uc.ListExpenses(c.Request.Context(), userID, groupID, app.Pagination{Limit: params.Limit, Offset: params.Offset})
+	if err != nil {
+		writeError(c, err)
+		return
+	}
+
+	resp := make([]ExpenseResponse, 0, len(expenses))
+	for _, e := range expenses {
+		resp = append(resp, toExpenseResponse(e))
+	}
+
+	writeDataWithMeta(c, http.StatusOK, resp, metaWithPagination(c, params, total))
+} // GetBalances godoc
 // @Summary Get balances
 // @Tags expenses
 // @Produce json
